@@ -23,6 +23,8 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
   const must = (ok, text) => { if (!ok) throw new Error(text); };
   let failed = 0;
   const step = async (name, fn) => {
+    if (failed) await p.keyboard.press('Escape'); // окно, оставшееся от упавшего шага, не должно ломать следующие
+    await wait(300);
     try { console.log(`OK     ${name}: ${(await fn()) ?? ''}`); } catch (e) { failed++; console.log(`ОШИБКА ${name}: ${e.message.split('\n')[0]}`); await p.screenshot({ path: path.join(out, `fail-${failed}.png`) }).catch(() => {}); }
   };
 

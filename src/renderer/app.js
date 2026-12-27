@@ -367,6 +367,8 @@ function editProfile(p) {
 function openMods() {
   const loaderName = cfg.loader === 'forge' ? 'Forge' : 'Fabric';
   const pane = el('div');
+  // Состояние установки живёт дольше карточек: список перерисовывается при каждом поиске.
+  const installs = new Map();
   const tabs = el('div', { class: 'tabs' });
   const show = (i) => { $$('button', tabs).forEach((b, n) => b.classList.toggle('on', n === i)); (i ? find : mine)(); };
   tabs.append(el('button', { onclick: () => show(0) }, 'Мои моды'), el('button', { onclick: () => show(1) }, 'Найти на Modrinth'));
@@ -375,7 +377,7 @@ function openMods() {
     pane.replaceChildren(...(list.length ? list.map((m) => el('div', { class: 'mod' },
       el('div', {}, el('b', {}, m.name), el('small', {}, m.enabled ? 'Включён' : 'Выключен')),
       el('button', { class: `sw${m.enabled ? ' on' : ''}`, 'aria-label': 'Включить или выключить', onclick: guard(async () => draw(await call('mods.toggle', m.file))) }),
-      btn('Удалить', guard(async () => draw(await call('mods.remove', m.file))), 'bad')))
+      btn('Удалить', guard(async () => { draw(await call('mods.remove', m.file)); installs.clear(); }), 'bad')))
       : [el('div', { class: 'empty' }, 'Пока пусто. Найди мод на Modrinth или перетащи сюда .jar-файл.')]));
   }
   const mine = guard(async () => draw(await call('mods.list')));
@@ -401,14 +403,19 @@ function openMods() {
     run();
   }
   function hit(m) {
+    const st = installs.get(m.id) || { state: 'Установить' };
+    installs.set(m.id, st);
     const b = btn('Установить', async () => {
-      b.disabled = true; b.textContent = t('Ставлю…');
+      paint('Ставлю…');
       try {
         const files = await call('mods.install', m.id);
-        b.textContent = t('Готово');
+        paint('Готово');
         toast(files.length > 1 ? `${m.title} установлен вместе с зависимостями (${files.length - 1}).` : `${m.title} установлен.`);
-      } catch (e) { b.disabled = false; b.textContent = t('Установить'); toast(e.message, 'error'); }
+      } catch (e) { paint('Установить'); toast(e.message, 'error'); }
     }, 'pri');
+    const paint = (state) => { st.state = state; st.button.disabled = state !== 'Установить'; st.button.textContent = t(state); };
+    st.button = b;
+    paint(st.state);
     return el('div', { class: 'mod' }, m.icon ? el('img', { src: m.icon, alt: '', loading: 'lazy' }) : el('i', { class: 'ph' }), el('div', {}, el('b', {}, m.title), el('small', {}, m.text), el('small', {}, `${m.author} · ${m.downloads.toLocaleString(cfg.lang === 'en' ? 'en-US' : 'ru-RU')} загрузок`)), b);
   }
 
