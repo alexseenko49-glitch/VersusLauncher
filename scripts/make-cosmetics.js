@@ -338,6 +338,23 @@ const orbit = (n, i, r, y, rate, bob = 1.2) => [ty(y, bob, 1.7, i * 2.1), spin(1
   }).flat());
 }
 
+// ================= КЛЮЧИ (1.6.1) =================
+{
+  // y — жёлтый, d — тень по краю, k — злые глаза и ухмылка (рисуются с обеих сторон).
+  const KEY = ['....yyy....', '...yy.yy...', '...y...y...', '...yy.yy...', '..yyyyyyy..', '.yyyyyyyyy.', 'yykyyyyykyy', 'yykkyyykkyy', 'yyykkykkyyy', 'yyyyyyyyyyy', 'ykyyyyyyyky', 'yykkkkkkkyy', '.yyykkkyyy.', '..yyyyyyy..', '....yyy....', '....yyy....', '....yyy....', '....yyyyy..', '....yyyyy..', '....yyy....', '....yyyyyy.', '....yyyyyy.', '....yyy....'];
+  const at2 = (x, y) => KEY[y]?.[x] || '.';
+  const keyShape = voxels(11, 23, 4, 0.36, [-1.98, -4.1, -0.72], (x, y, z) => {
+    const c = at2(x, y);
+    const out = z === 0 || z === 3;
+    if (c === '.' || (out && (y < 4 || y > 13))) return null;
+    const edge = [at2(x - 1, y), at2(x + 1, y), at2(x, y - 1), at2(x, y + 1)].includes('.');
+    if (out && edge) return null; // скруглённые края головы
+    if (c === 'k' && out) return '#3a2a08';
+    return noise(edge ? '#e8b400' : y < 9 ? '#ffd91f' : '#fccb12', 0.04);
+  });
+  add('keys', 'pet', 'Хитрые ключи', 'Sly keys', [0, 1, 2].map((i) => part('world', [...orbit(3, i, 11.5, 2 + i * 1.5, 0.7, 1.5), ry(-Math.PI / 2, 0.55, 1.4, i * 2), rz(0, 0.16, 2.2, i * 1.7)], keyShape)));
+}
+
 // ================= ФИГУРКА ДЛЯ ПРЕВЬЮ =================
 const FACE = ['hhhhhhhh', 'hhhhhhhh', 'hssssssh', 'ssssssss', 'swessews', 'sssnnsss', 'ssmmmmss', 'ssmmmmss'];
 const P = { h: '#4a2e18', s: '#dc9270', w: '#ffffff', e: '#5a3fa0', n: '#bd6b4e', m: '#7a4530' };

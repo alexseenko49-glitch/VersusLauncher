@@ -3,7 +3,7 @@
 (() => {
   const SLOT_NAMES = [['back', 'Спина'], ['head', 'Голова'], ['pet', 'Спутники'], ['aura', 'Аура']];
   const THUMB = { back: [Math.PI - 0.35, 0.15], head: [-0.5, 0.3], pet: [-0.6, 0.35], aura: [-0.4, 0.45] };
-  const THUMB_YAW = { 'mini-ghast': 2.6, 'chess-knight': 1.1, bee: 0.7, 'mini-dragon': 2.5, 'versus-cape': Math.PI - 0.5 };
+  const THUMB_YAW = { 'mini-ghast': 2.6, 'chess-knight': 1.1, bee: 0.7, keys: 0.3, 'mini-dragon': 2.5, 'versus-cape': Math.PI - 0.5 };
   const { items, player } = window.COSMETICS;
   const byId = Object.fromEntries(items.map((i) => [i.id, i]));
   const thumbs = {};
