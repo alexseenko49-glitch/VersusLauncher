@@ -7,7 +7,7 @@ const { spawn } = require('child_process');
 const AdmZip = require('adm-zip');
 const { downloadAll, download, isValid, throwIfAborted } = require('./net');
 const V = require('./versions');
-const { ensureJava } = require('./java');
+const { planJava } = require('./java');
 const L = require('./loaders');
 const cosmetics = require('./cosmetics');
 
@@ -32,10 +32,9 @@ async function readAssetIndex(root, v, signal) {
   return V.readJson(file);
 }
 
-/** Скачивает всё, что нужно выбранной версии (id может быть и Fabric/Forge). */
-async function installFiles(root, id, { signal, onProgress, onStage, deep }) {
+/** Список всех файлов версии (id может быть и Fabric/Forge). */
+async function planFiles(root, id, signal) {
   const v = await V.resolveVersion(root, id);
-  onStage?.('Скачиваю файлы игры');
   const files = v.libraries.flatMap((l) => V.libraryFiles(root, l));
   const missing = [];
   for (const f of files) if (!f.url && !(await V.exists(f.path))) missing.push(path.basename(f.path));
@@ -49,8 +48,7 @@ async function installFiles(root, id, { signal, onProgress, onStage, deep }) {
     const rel = `${hash.slice(0, 2)}/${hash}`;
     list.push({ path: path.join(root, 'assets', 'objects', rel), url: `https://resources.download.minecraft.net/${rel}`, sha1: hash, size });
   }
-  await downloadAll(list, { signal, onProgress, deep });
-  return v;
+  return { v, list };
 }
 
 /** Совсем старые версии читают ресурсы обычными файлами, а не по хешам. */
@@ -151,17 +149,23 @@ async function syncOptiFineMod(dir, file) {
  */
 async function prepare(o) {
   const { root, mc, signal, onStage, onProgress } = o;
-  const ctx = { signal, onStage, onProgress, deep: o.deep };
+  // Общая полоса не идёт назад: игра с Java занимает почти всю, загрузчик — последний кусочек.
+  const split = o.loader || o.optifine ? 0.92 : 1;
+  const span = (from, to) => (p) => onProgress?.({ ...p, k: from + (to - from) * (p.total ? Math.min(1, p.done / p.total) : 0) });
+  const ctx = { signal, onStage, onProgress: span(split, 1), deep: o.deep };
   await fsp.mkdir(o.gameDir, { recursive: true });
   onStage?.('Проверяю версию');
   await V.ensureVanillaJson(root, mc, signal);
-  const base = await installFiles(root, mc, ctx);
-
-  let java = o.javaPath;
-  if (!java) {
-    onStage?.('Готовлю Java');
-    java = await ensureJava(root, base.javaVersion?.component, ctx);
-  }
+  const { v: base, list } = await planFiles(root, mc, signal);
+  const runtime = o.javaPath ? null : await planJava(root, base.javaVersion?.component, signal);
+  onStage?.('Проверяю файлы');
+  let downloading = false;
+  await downloadAll([...(runtime?.list || []), ...list], {
+    signal, deep: o.deep,
+    onProgress: (p) => { if (!downloading) { downloading = true; onStage?.('Скачиваю Minecraft'); } span(0, split)(p); },
+  });
+  await runtime?.finish();
+  const java = o.javaPath || runtime.bin;
 
   let id = mc;
   const optifine = o.optifine ? await L.findOptiFine(root, mc) : null;
@@ -169,7 +173,12 @@ async function prepare(o) {
   if (o.loader === 'fabric') { onStage?.('Устанавливаю Fabric'); id = await L.installFabric(root, mc, ctx); }
   else if (o.loader === 'forge') { id = await L.installForge(root, mc, java, ctx); }
   else if (optifine) { onStage?.('Устанавливаю OptiFine'); id = await L.installOptiFine(root, mc, optifine, java, ctx); }
-  const v = id === mc ? base : await installFiles(root, id, ctx);
+  let v = base;
+  if (id !== mc) {
+    const full = await planFiles(root, id, signal);
+    v = full.v;
+    await downloadAll(full.list, ctx);
+  }
   throwIfAborted(signal);
 
   if (o.loader) {

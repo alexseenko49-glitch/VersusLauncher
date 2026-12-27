@@ -293,25 +293,38 @@ window.versus.on('game', (d) => {
   if (d.state === 'preparing') {
     $('#playText').textContent = t('Отменить');
     $('#playSub').textContent = $('#stText').textContent = t(d.stage);
-    bar(0);
+    if (!shownK) bar(0);
   } else if (d.state === 'running') {
     $('#playText').textContent = t('Игра запущена');
     $('#playSub').textContent = t('Нажми, чтобы закрыть');
     $('#stText').textContent = t('Игра запущена');
   } else {
     $('#playText').textContent = t('Играть');
+    shownK = 0;
     bar(0);
     renderStatus();
     if (d.crash) showCrash(d.crash);
   }
 });
+let shownK = 0;
+function progressText(p) {
+  if (p.steps) return `${phase.stage}: шаг ${p.done + 1} из ${p.total}`;
+  if (p.waiting) return `Связь прервалась на ${Math.floor(shownK * 100)}%. Продолжу сам, ничего не потеряется`;
+  const size = `${mb(p.done)} из ${mb(p.total)} МБ`;
+  if (!p.speed) return `${phase.stage}: ${size}`;
+  const left = (p.total - p.done) / p.speed;
+  const speed = `${(p.speed / 1048576).toFixed(1)} МБ/с`;
+  if (left < 60) return `${size} · ${speed} · осталось меньше минуты`;
+  return left < 5400 ? `${size} · ${speed} · осталось ${Math.ceil(left / 60)} мин` : `${size} · ${speed} · осталось ${Math.round(left / 3600)} ч`;
+}
 function bar(k) { $('.play .fill').style.transform = $('#bar i').style.transform = `scaleX(${k})`; }
 window.versus.on('progress', (p) => {
   if (phase.state !== 'preparing' || !p.total) return;
-  bar(Math.min(1, p.done / p.total));
-  const text = p.steps ? `${phase.stage}: шаг ${p.done + 1} из ${p.total}` : `${phase.stage}: ${mb(p.done)} из ${mb(p.total)} МБ`;
+  shownK = Math.max(shownK, p.k || 0); // полоса никогда не идёт назад
+  bar(shownK);
+  const text = progressText(p);
   $('#playSub').textContent = $('#stText').textContent = t(text);
-  window.buildsPhase(p.done / p.total, text);
+  window.buildsPhase(shownK, text);
 });
 window.versus.on('toast', (t) => toast(t.text, t.kind));
 window.versus.on('optifine', guard(async (d) => {

@@ -32,6 +32,7 @@ test('каждая русская строка интерфейса имеет �
 
 test('подстановки и чужой текст', () => {
   assert.equal(translate('Скачиваю файлы игры: 5 из 10 МБ', 'en'), 'Downloading game files: 5 of 10 MB');
+  assert.equal(translate('245 из 480 МБ · 5.2 МБ/с · осталось 2 мин', 'en'), '245 of 480 MB · 5.2 MB/s · 2 min left');
   assert.equal(translate('Вася', 'en'), 'Вася');
   assert.equal(translate('Главная', 'ru'), 'Главная');
 });

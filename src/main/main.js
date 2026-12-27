@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, dialog, net, screen, session, protocol } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, net, screen, session, protocol, powerSaveBlocker } = require('electron');
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
@@ -99,11 +99,8 @@ function takeShot() {
 }
 
 // ---------- запуск игры ----------
-let lastSent = 0;
 function onProgress(p) {
-  const now = Date.now();
-  if (now - lastSent < 80 && !p.steps) return;
-  lastSent = now;
+  if (win && !win.isDestroyed()) win.setProgressBar(p.k ?? -1);
   send('progress', p);
 }
 
@@ -124,6 +121,7 @@ async function play({ deep = false, build = null } = {}) {
   job = new AbortController();
   const { signal } = job;
   let plan;
+  const awake = powerSaveBlocker.start('prevent-app-suspension'); // компьютер не уснёт посреди загрузки
   send('game', { state: 'preparing', stage: 'Проверяю аккаунт' });
   try {
     const p = config.profile;
@@ -146,6 +144,8 @@ async function play({ deep = false, build = null } = {}) {
     throw e;
   } finally {
     job = null;
+    powerSaveBlocker.stop(awake);
+    if (!win.isDestroyed()) win.setProgressBar(-1);
   }
 
   const logFile = path.join(ROOT, 'logs', 'game.log');
@@ -333,7 +333,11 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', () => { if (win) { win.show(); if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
-    core.setFetch((url, o) => net.fetch(url, o));
+    // Сеть Node открывает много соединений сразу, сеть Chromium — не больше шести, зато знает системный прокси.
+    const direct = (url, o) => globalThis.fetch(url, o);
+    const system = (url, o) => net.fetch(url, o);
+    core.setFetch(direct, system);
+    session.defaultSession.resolveProxy('https://resources.download.minecraft.net/').then((x) => { if (x !== 'DIRECT') core.setFetch(system, direct); }, () => {});
     const lang = SHOT ? process.env.VERSUS_LANG || 'ru' : /^(ru|uk|be|kk)/i.test(app.getLocale()) ? 'ru' : 'en';
     config = new Config(app.getPath('userData'), lang);
     auth = new Auth(app.getPath('userData'), (url, o) => net.fetch(url, o));

@@ -79,6 +79,11 @@
     'Готово: косметика появится в Minecraft {0}. Нажми F5 в игре, чтобы увидеть себя.': 'All set for Minecraft {0}. Press F5 in the game to see yourself.', 'Включил Fabric: косметика работает через него.': 'Fabric is on: cosmetics need it.',
     'Косметика появится после перезапуска игры.': 'Restart the game to see the cosmetics.',
     // этапы
+    'Проверяю файлы': 'Checking files', 'Скачиваю Minecraft': 'Downloading Minecraft',
+    '{0} из {1} МБ · {2} МБ/с · осталось меньше минуты': '{0} of {1} MB · {2} MB/s · less than a minute left', '{0} из {1} МБ · {2} МБ/с · осталось {3} мин': '{0} of {1} MB · {2} MB/s · {3} min left', '{0} из {1} МБ · {2} МБ/с · осталось {3} ч': '{0} of {1} MB · {2} MB/s · {3} h left',
+    '{0} из {1} МБ': '{0} of {1} MB', '{0} МБ/с': '{0} MB/s', '{0} · {1} · осталось меньше минуты': '{0} · {1} · less than a minute left', '{0} · {1} · осталось {2} мин': '{0} · {1} · {2} min left', '{0} · {1} · осталось {2} ч': '{0} · {1} · {2} h left',
+    'Связь прервалась на {0}%. Продолжу сам, ничего не потеряется': 'Connection lost at {0}%. It will continue by itself, nothing is lost',
+    'Соединение оборвалось': 'Connection lost', 'На диске закончилось место. Освободи его и нажми «Играть» снова.': 'The disk is full. Free up some space and press Play again.', 'Сервер {0} не отвечает (код {1}). Скачанное сохранено — попробуй позже.': 'Server {0} is not responding (code {1}). Your download is saved, try again later.', 'Нет связи с {0}. Скачанное сохранено — проверь интернет и попробуй снова.': 'Cannot reach {0}. Your download is saved: check your internet and try again.',
     'Проверяю аккаунт': 'Checking account', 'Проверяю версию': 'Checking version', 'Скачиваю файлы игры': 'Downloading game files', 'Готовлю Java': 'Preparing Java', 'Устанавливаю Fabric': 'Installing Fabric', 'Устанавливаю OptiFine': 'Installing OptiFine', 'Запускаю': 'Starting',
     'Скачиваю Forge': 'Downloading Forge', 'Скачиваю библиотеки Forge': 'Downloading Forge libraries', 'Устанавливаю Forge — это займёт пару минут': 'Installing Forge, this takes a couple of minutes',
     // ошибки
@@ -96,7 +101,7 @@
     'Недопустимое имя файла.': 'Invalid file name.', 'Недопустимый мод.': 'Invalid mod.', 'Нет сборки для {0} ({1}).': 'No build for {0} ({1}).',
   };
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const patterns = Object.entries(EN).filter(([k]) => k.includes('{0}')).map(([k, v]) => [new RegExp(`^${esc(k).replace(/\\\{\d\\\}/g, '([\\s\\S]+?)')}$`), v]);
+  const patterns = Object.entries(EN).filter(([k]) => k.includes('{0}')).sort((x, y) => y[0].length - x[0].length).map(([k, v]) => [new RegExp(`^${esc(k).replace(/\\\{\d\\\}/g, '([\\s\\S]+?)')}$`), v]);
 
   /** Перевод готовой строки. Незнакомый текст (ники, названия модов) возвращается как есть. */
   function translate(s, lang) {
