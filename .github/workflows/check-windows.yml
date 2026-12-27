@@ -1,0 +1,81 @@
+name: Проверка на Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Номер сборки, из которой взять .exe
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      VERSUS_ROOT: ${{ github.workspace }}\game
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: VersusLauncher-Windows
+          path: exe
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Установить лаунчер
+        shell: pwsh
+        run: |
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          $setup = Get-Item exe\VersusLauncher-Setup-*.exe
+          $p = Start-Process $setup -ArgumentList "/S" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Установщик вернул $($p.ExitCode)" }
+          $app = "$env:LOCALAPPDATA\Programs\versuslauncher\VersusLauncher.exe"
+          if (-not (Test-Path $app)) { throw "Лаунчер не установился" }
+          "Установлен: $((Get-Item $app).VersionInfo.ProductVersion)"
+          "Ярлык на рабочем столе: $(Test-Path "$([Environment]::GetFolderPath('Desktop'))\VersusLauncher.lnk")"
+          "APP=$app" >> $env:GITHUB_ENV
+
+      - name: Портативная версия открывается
+        shell: pwsh
+        run: |
+          mkdir report | Out-Null
+          $env:VERSUS_SHOT = "$PWD\report\0-portable.png"
+          $p = Start-Process (Get-Item exe\VersusLauncher-Portable-*.exe) -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Портативная версия не ответила" }
+          if (-not (Test-Path $env:VERSUS_SHOT)) { throw "Интерфейс не открылся" }
+
+      # На серверах GitHub нет видеокарты: подкладываем программный OpenGL в Java, которую скачало ядро лаунчера.
+      - name: Подготовить программную видеокарту
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm ci --ignore-scripts
+          npm i --no-save --ignore-scripts playwright-core
+          node scripts/smoke-game.js 1.21.11 fabric
+          gh release download --repo pal1000/mesa-dist-win --pattern "mesa3d-*-release-msvc.7z" --dir mesa
+          7z x (Get-Item mesa\*.7z) -omesa\x -y | Out-Null
+          Get-ChildItem game\runtime -Directory | ForEach-Object { Copy-Item mesa\x\x64\*.dll "$($_.FullName)\bin" }
+
+      - name: Проверить установленный лаунчер
+        shell: pwsh
+        env:
+          GALLIUM_DRIVER: llvmpipe
+        run: node scripts/check-windows.js $env:APP report
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-${{ matrix.os }}
+          path: report
