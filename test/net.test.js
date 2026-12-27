@@ -51,13 +51,13 @@ test('отмена сохраняет скачанное, следующий з�
   const d = tmp();
   const file = { path: path.join(d, 'big'), sha1: sha1(body), size: body.length };
   const stop = new AbortController();
-  let s = await server({ '/big': body }, (_q, n) => { if (n >= 3) { setTimeout(() => stop.abort(), 150); return 503; } return null; });
-  await assert.rejects(net.downloadAll([{ ...file, url: `${s.url}/big` }], { signal: stop.signal }), /Отменено/);
+  let s = await server({ '/big': body }, (_q, n) => (n >= 3 ? 503 : null));
+  await assert.rejects(net.downloadAll([{ ...file, url: `${s.url}/big` }], { signal: stop.signal, onProgress: (p) => { if (p.done >= 8e6) setTimeout(() => stop.abort(), 600); } }), /Отменено/);
   s.close();
   s = await server({ '/big': body });
   await net.downloadAll([{ ...file, url: `${s.url}/big` }]);
   s.close();
-  assert.ok(s.log.length < 5, `повторно скачано кусков: ${s.log.length}`);
+  assert.ok(s.log.length <= 3, `повторно скачано кусков: ${s.log.length}`);
   assert.equal(sha1(fs.readFileSync(file.path)), file.sha1);
 });
 

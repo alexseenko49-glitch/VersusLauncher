@@ -198,14 +198,20 @@ class Partial {
     this.left = this.segments.length;
   }
 
-  async segmentDone(a) {
+  /** Куски заканчиваются одновременно, поэтому список пишем строго по очереди и подменяем целиком. */
+  segmentDone(a) {
     this.left--;
-    if (!this.big) return;
+    if (!this.big) return null;
     this.ready.add(a);
-    await fsp.writeFile(this.map, JSON.stringify({ sha1: this.f.sha1, size: this.f.size, ready: [...this.ready] })).catch(() => {});
+    this.saving = (this.saving || Promise.resolve()).then(async () => {
+      await this.fh?.sync(); // сначала данные на диске, потом запись о них
+      await fsp.writeFile(`${this.map}.tmp`, JSON.stringify({ sha1: this.f.sha1, size: this.f.size, ready: [...this.ready] }));
+      await moveFile(`${this.map}.tmp`, this.map);
+    }).catch(() => {});
+    return this.saving;
   }
 
-  async close() { await this.fh?.close().catch(() => {}); this.fh = null; }
+  async close() { await this.saving; await this.fh?.close().catch(() => {}); this.fh = null; }
 
   async finish() {
     await this.close();
