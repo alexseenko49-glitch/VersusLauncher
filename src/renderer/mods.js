@@ -19,14 +19,31 @@
   let shell; // постоянная часть страницы: поле поиска не теряет фокус при обновлении списка
   const working = new Set(); // ключи «версия-загрузчик-мод», которые ставятся прямо сейчас
 
-  const loader = () => cfg.loader || (atLeast(cfg.version, '1.14') ? 'fabric' : 'forge');
+  let buildId = null; // null — обычная игра, иначе моды ставятся в сборку
+  const cur = () => cfg.builds.find((b) => b.id === buildId) || null;
+  const mc = () => (cur() || cfg).version;
+  const active = () => !!(cur() || cfg).loader && (!!cur() || cfg.mods);
+  const loader = () => (cur() || cfg).loader || (atLeast(mc(), '1.14') ? 'fabric' : 'forge');
   const loaderName = () => (loader() === 'forge' ? 'Forge' : 'Fabric');
-  const target = () => `${cfg.version}-${loader()}`;
+  const target = () => `${buildId}-${mc()}-${loader()}`;
   const num = (n) => n.toLocaleString(cfg.lang === 'en' ? 'en-US' : 'ru-RU');
   const picture = (m) => (m.icon ? el('img', { src: m.icon, alt: '', loading: 'lazy' }) : el('i', { class: 'ph', html: icon('puzzle') }));
 
+  /** Включает загрузчик, без которого моды не заработают. */
+  async function activate() {
+    if (active()) return;
+    const b = cur();
+    if (b) { cfg = (await call('builds.save', { ...b, loader: loader() })).config; toast(`Включил ${loaderName()}: без загрузчика моды не работают.`); drawTop(); } else {
+      if (!cfg.loader) toast(`Включил ${loaderName()}: без загрузчика моды не работают.`);
+      await set({ loader: loader(), mods: true, ...(loader() === 'fabric' && { optifine: false }) });
+    }
+  }
+
   async function refreshInstalled() {
-    installed = await call('mods.list');
+    const key = target();
+    const list = await call('mods.list', { build: buildId });
+    if (key !== target()) return;
+    installed = list;
     drawTop();
     drawResults();
   }
@@ -37,7 +54,7 @@
     status = 'loading';
     drawResults();
     try {
-      const r = await call('mods.search', { query, sort: query && sort === 'downloads' ? 'relevance' : sort, category, offset: more ? hits.length : 0 });
+      const r = await call('mods.search', { build: buildId, loader: loader(), query, sort: query && sort === 'downloads' ? 'relevance' : sort, category, offset: more ? hits.length : 0 });
       if (my !== seq) return;
       const known = new Set(hits.map((h) => h.id));
       hits = [...hits, ...r.hits.filter((h) => !known.has(h.id))];
@@ -53,16 +70,14 @@
 
   /** Один клик: включает загрузчик и моды, если нужно, и ставит мод с зависимостями. */
   async function install(m) {
+    const build = buildId;
     const key = `${target()}-${m.id}`;
     if (working.has(key)) return;
     working.add(key);
     try {
       drawResults();
-      if (!cfg.loader || !cfg.mods) {
-        if (!cfg.loader) toast(`Включил ${loaderName()}: без загрузчика моды не работают.`);
-        await set({ loader: loader(), mods: true, ...(loader() === 'fabric' && { optifine: false }) });
-      }
-      const done = await call('mods.install', m.id);
+      await activate();
+      const done = await call('mods.install', { build, id: m.id });
       toast(done.length > 1 ? `${m.title} установлен вместе с зависимостями (${done.length - 1}).` : `${m.title} установлен.`);
       if (phase.state === 'running') toast('Мод заработает после перезапуска игры.');
     } catch (e) {
@@ -98,10 +113,16 @@
     }, () => {}); // картинки необязательны
   }
 
+  function pickTarget() {
+    const sel = el('select', { 'aria-label': 'Куда ставить моды', onchange: (e) => { buildId = e.target.value || null; render(); } }, el('option', { value: '' }, 'Обычная игра'), cfg.builds.map((b) => el('option', { value: b.id }, document.createTextNode(b.name))));
+    sel.value = buildId || '';
+    return sel;
+  }
+
   function drawTop() {
     if (!shell) return;
-    shell.top.replaceChildren(el('h2', {}, tab === 'catalog' ? 'Каталог модов' : 'Мои моды'), el('span', { class: 'target' }, `Minecraft ${cfg.version} · ${loaderName()}`),
-      el('div', { class: 'tabs' }, [['catalog', 'Каталог'], ['mine', `Мои моды (${installed.length})`]].map(([id, name]) => el('button', { class: id === tab ? 'on' : '', onclick: () => { tab = id; render(); } }, name))));
+    shell.top.replaceChildren(...[el('h2', {}, tab === 'catalog' ? 'Каталог модов' : 'Мои моды'), el('span', { class: 'target' }, `Minecraft ${mc()} · ${loaderName()}`), cfg.builds.length > 0 && pickTarget(),
+      el('div', { class: 'tabs' }, [['catalog', 'Каталог'], ['mine', `Мои моды (${installed.length})`]].map(([id, name]) => el('button', { class: id === tab ? 'on' : '', onclick: () => { tab = id; render(); } }, name)))].filter(Boolean));
     shell.filters.style.display = tab === 'catalog' ? '' : 'none';
     shell.cats.replaceChildren(...[[null, 'Все категории'], ...CATS].map(([id, name]) => el('button', { class: id === category ? 'on' : '', onclick: () => { category = id; drawTop(); load(); } }, name)));
   }
@@ -116,7 +137,7 @@
     if (hits.length) kids.push(el('div', { class: 'mgrid' }, hits.map(card)));
     if (status === 'loading') kids.push(el('div', { class: 'empty' }, 'Загружаю…'));
     else if (status === 'error') kids.push(el('div', { class: 'empty' }, `Каталог не загрузился: ${error}`), btn('Повторить', () => load(hits.length > 0), 'more'));
-    else if (!hits.length) kids.push(el('div', { class: 'empty' }, `Для ${cfg.version} (${loaderName()}) ничего не нашлось. Попробуй другой запрос или категорию.`));
+    else if (!hits.length) kids.push(el('div', { class: 'empty' }, `Для ${mc()} (${loaderName()}) ничего не нашлось. Попробуй другой запрос или категорию.`));
     else if (hits.length < total) kids.push(btn('Показать ещё', () => load(true), 'more'));
     // Анимация появления нужна только новым карточкам.
     const seen = new Set($$('.mcard', box).map((c) => c.dataset.id));
@@ -126,7 +147,7 @@
   }
 
   function drawMine(box) {
-    const act = (cmd, m) => guard(async () => { await call(cmd, m.file); await refreshInstalled(); });
+    const act = (cmd, m) => guard(async () => { await call(cmd, { build: buildId, file: m.file }); await refreshInstalled(); });
     const drop = el('div', { class: 'drop' }, 'Перетащи сюда свои .jar-файлы');
     drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
     drop.addEventListener('dragleave', () => drop.classList.remove('over'));
@@ -134,14 +155,14 @@
       e.preventDefault(); drop.classList.remove('over');
       const paths = [...e.dataTransfer.files].map((f) => window.versus.pathOf(f)).filter((p) => /\.jar$/i.test(p));
       if (!paths.length) return toast('Нужны файлы .jar', 'error');
-      await call('mods.add', paths);
-      if (!cfg.mods || !cfg.loader) await enableMods();
+      await call('mods.add', { build: buildId, paths });
+      await activate();
       toast(`Модов добавлено: ${paths.length}`);
       await refreshInstalled();
     }));
     box.replaceChildren(...[
-      installed.length && (!cfg.mods || !cfg.loader) && el('div', { class: 'notice' }, el('span', {}, 'Моды выключены, игра запустится без них.'), btn('Включить моды', guard(enableMods))),
-      el('div', { class: 'row', style: 'margin-bottom:14px' }, btn('Добавить файл', guard(async () => { const n = installed.length; const l = await call('mods.pick'); if (l.length > n && (!cfg.mods || !cfg.loader)) await enableMods(); await refreshInstalled(); })), btn('Открыть папку', guard(() => call('folder', 'mods')))),
+      installed.length > 0 && !active() && el('div', { class: 'notice' }, el('span', {}, 'Моды выключены, игра запустится без них.'), btn('Включить моды', guard(async () => { await activate(); await refreshInstalled(); }))),
+      el('div', { class: 'row', style: 'margin-bottom:14px' }, btn('Добавить файл', guard(async () => { if (await call('mods.pick', { build: buildId })) await activate(); await refreshInstalled(); })), btn('Открыть папку', guard(() => call('folder', { kind: 'mods', build: buildId })))),
       drop,
       ...(installed.length ? installed.map((m) => el('div', { class: 'mod' }, picture(m), el('div', {}, el('b', {}, m.name), el('small', {}, m.enabled ? 'Включён' : 'Выключен')),
         el('button', { class: `sw${m.enabled ? ' on' : ''}`, role: 'switch', 'aria-checked': String(m.enabled), 'aria-label': 'Включить или выключить', onclick: act('mods.toggle', m) }), btn('Удалить', act('mods.remove', m), 'bad')))
@@ -151,6 +172,7 @@
 
   let shownFor = '';
   function render() {
+    if (buildId && !cur()) buildId = null;
     // Поле поиска и список сортировки создаём заново только при смене языка.
     if (!shell || shell.lang !== cfg.lang) {
       const input = el('input', { type: 'text', value: query, placeholder: 'Название мода, например Sodium', oninput: (e) => { query = e.target.value.trim(); clearTimeout(timer); seq++; timer = setTimeout(load, 350); } });
@@ -168,5 +190,7 @@
   }
 
   window.renderMods = render;
+  /** Открыть каталог для сборки (или для обычной игры, если id пустой). */
+  window.openMods = (id, where = 'catalog') => { buildId = id || null; tab = where; go('mods'); };
   window.modsReady = async () => { for (let i = 0; i < 60 && (status === 'loading' || !hits.length); i++) await new Promise((r) => setTimeout(r, 250)); };
 })();

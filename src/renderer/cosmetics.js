@@ -108,4 +108,5 @@
   requestAnimationFrame(frame);
 
   window.renderCosmetics = render;
+  window.cosmeticThumb = (id) => (byId[id] ? thumb(byId[id]) : null);
 })();

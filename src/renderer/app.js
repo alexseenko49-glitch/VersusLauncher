@@ -63,8 +63,8 @@ function face(node, p) {
 }
 
 // ---------- страницы ----------
-const NAV = ['home', 'profiles', 'mods', 'cosmetics', 'settings', 'about'];
-const pages = { home() {}, profiles: renderProfiles, cosmetics: () => window.renderCosmetics(), mods: () => window.renderMods(), settings: renderSettings, about: renderAbout, news: renderNews };
+const NAV = ['home', 'profiles', 'builds', 'mods', 'cosmetics', 'settings', 'about'];
+const pages = { home() {}, profiles: renderProfiles, cosmetics: () => window.renderCosmetics(), mods: () => window.renderMods(), builds: () => window.renderBuilds(), settings: renderSettings, about: renderAbout, news: renderNews };
 let page = 'home';
 function go(name) {
   page = name;
@@ -75,7 +75,7 @@ function go(name) {
   $$('#nav button').forEach((b, n) => b.classList.toggle('on', n === i));
   const pill = $('.nav-pill');
   pill.style.opacity = i < 0 ? 0 : 1;
-  if (i >= 0) pill.style.transform = `translateY(${[0, 65, 129, 193, 257, 321][i]}px)`;
+  if (i >= 0) pill.style.transform = `translateY(${[0, 65, 129, 193, 257, 321, 385][i]}px)`;
 }
 
 // ---------- выпадающие списки ----------
@@ -200,7 +200,7 @@ const loaderBox = (name) => guard(async (e) => {
 async function modsBox(e) {
   if (!e.target.checked) return set({ mods: false });
   await enableMods();
-  go('mods');
+  window.openMods(null);
 }
 async function enableMods() {
   const patch = { mods: true };
@@ -230,14 +230,14 @@ function askOptiFine() {
 }
 
 // ---------- запуск ----------
-async function pressPlay() {
+async function pressPlay(opts = {}) {
   if (phase.state === 'preparing') return call('cancel');
   if (phase.state === 'running') {
     return modal({ title: 'Закрыть игру?', body: el('p', {}, 'Несохранённый прогресс может потеряться. Лучше выйти через меню самой игры.'), foot: [btn('Отмена', closeModal), btn('Закрыть игру', () => { closeModal(); call('stop'); }, 'bad')] });
   }
-  if (cfg.optifine && !(await call('optifine.has'))) return askOptiFine();
-  if (profile().type === 'offline' && !cfg.offlineNoticeHidden) return offlineNotice();
-  return start();
+  if (!opts.build && cfg.optifine && !(await call('optifine.has'))) return askOptiFine();
+  if (profile().type === 'offline' && !cfg.offlineNoticeHidden) return offlineNotice(opts);
+  return start(opts);
 }
 
 async function start(opts) {
@@ -252,7 +252,7 @@ async function start(opts) {
   }
 }
 
-function offlineNotice() {
+function offlineNotice(opts) {
   const p = profile();
   const nick = el('input', { type: 'text', value: p.nick, maxLength: 16 });
   const hide = el('input', { type: 'checkbox' });
@@ -269,7 +269,7 @@ function offlineNotice() {
         try { cfg = await call('profile.save', { id: p.id, name: p.name, nick: nick.value.trim() }); } catch (e) { err.textContent = t(e.message); return; }
         closeModal();
         await set({ offlineNoticeHidden: hide.checked });
-        start();
+        start(opts);
       }),
       btn('Войти в Microsoft', () => { closeModal(); login(); }, 'pri'),
     ],
@@ -285,6 +285,7 @@ const login = guard(async () => {
 const mb = (n) => (n / 1048576).toFixed(n < 1e7 ? 1 : 0);
 window.versus.on('game', (d) => {
   phase = d;
+  window.buildsPhase();
   const b = $('#play');
   b.classList.toggle('busy', d.state === 'preparing');
   b.classList.toggle('run', d.state === 'running');
@@ -310,6 +311,7 @@ window.versus.on('progress', (p) => {
   bar(Math.min(1, p.done / p.total));
   const text = p.steps ? `${phase.stage}: шаг ${p.done + 1} из ${p.total}` : `${phase.stage}: ${mb(p.done)} из ${mb(p.total)} МБ`;
   $('#playSub').textContent = $('#stText').textContent = t(text);
+  window.buildsPhase(p.done / p.total, text);
 });
 window.versus.on('toast', (t) => toast(t.text, t.kind));
 window.versus.on('optifine', guard(async (d) => {
@@ -483,7 +485,7 @@ function applyLang() {
   shownLang = cfg.lang;
   document.documentElement.lang = cfg.lang;
   if (!originals.size) {
-    const skip = '#profiles,#mods,#cosmetics,#settings,#about,#news,#modal,#tour,#tip,#toasts,.menu,.status,#newsBody,script';
+    const skip = '#profiles,#builds,#mods,#cosmetics,#settings,#about,#news,#modal,#tour,#tip,#toasts,.menu,.status,#newsBody,script';
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) { const n = walk.currentNode; if (/[а-яё]/i.test(n.data) && !n.parentElement.closest(skip)) originals.set(n, n.data); }
   }
@@ -551,9 +553,9 @@ function wire() {
   $('#openGame').addEventListener('click', guard(() => call('folder', 'game')));
   $('#allNews').addEventListener('click', () => go('news'));
   $('#newsBody').addEventListener('click', () => { const n = newsList.find((x) => x.version === cfg.version); if (n) openArticle(n); else go('news'); });
-  $('#play').addEventListener('click', guard(pressPlay));
+  $('#play').addEventListener('click', guard(() => pressPlay()));
   $('#jvmEdit').addEventListener('click', editJvm);
-  $('#modsBtn').addEventListener('click', guard(async () => { if (!cfg.mods || !cfg.loader) await enableMods(); go('mods'); }));
+  $('#modsBtn').addEventListener('click', guard(async () => { if (!cfg.mods || !cfg.loader) await enableMods(); window.openMods(null); }));
   $('#cWindowed').addEventListener('change', guard((e) => set({ windowed: e.target.checked })));
   $('#cJvm').addEventListener('change', guard((e) => set({ jvmOn: e.target.checked })));
   $('#cForge').addEventListener('change', loaderBox('forge'));
@@ -582,6 +584,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       render();
       go('cosmetics');
     }
+    if (SHOT === 'builds') { window.demoBuilds(); render(); go('builds'); await window.buildsReady(); }
     if (SHOT === 'mods') { Object.assign(cfg, { version: '1.21.11', loader: 'fabric', mods: true }); render(); go('mods'); await window.modsReady(); }
     window.shotReady = true;
     return;

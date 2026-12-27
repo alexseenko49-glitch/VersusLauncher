@@ -32,7 +32,7 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
     await p.click('.langs >> text=Русский'); await wait(500);
     await p.click('button:text-is("Принимаю")');
     await p.click('button:text-is("Начать обучение")');
-    for (let i = 0; i < 7; i++) { await wait(500); await p.click(`#tour button:text-is("${i < 6 ? 'Далее' : 'Готово'}")`); }
+    while (await p.$('#tour.on')) { await wait(500); await p.click('#tour .btn.pri'); await wait(100); }
     await wait(400); must((await config()).tutorialDone, 'обучение не сохранилось');
   });
   await step('выбор версии', async () => {
@@ -60,6 +60,29 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
     const list = await p.$$eval('.mine .mod b', (x) => x.map((y) => y.textContent).join(', '));
     must(/Fabric API/.test(list) && /Mod Menu/.test(list), list);
     return list;
+  });
+  await step('сборка: создание и мод', async () => {
+    const img = path.join(os.tmpdir(), 'versus-bg.png');
+    fs.copyFileSync(path.join(__dirname, '../src/renderer/assets/icon.png'), img);
+    await p.click('[data-page=builds]'); await p.click('.bld.add');
+    await p.fill('[aria-label="Название сборки"]', 'Проверка');
+    await p.click('.presets button >> nth=1');
+    await p.click('#modal button:text-is("Создать")');
+    await p.waitForSelector('.bld.cur b:text-is("Проверка")');
+    await p.waitForSelector('.bg.pano.on', { timeout: 60000 }); await p.waitForSelector('.biglogo img.px', { timeout: 60000 }); await wait(1500);
+    await p.screenshot({ path: path.join(out, '5-builds.png') });
+    await p.click('#builds .tools button:text-is("Моды")'); await p.waitForSelector('.mcard');
+    await p.fill('#mods input', 'sodium');
+    await p.click('.mcard:has(b:text-is("Sodium")) .btn');
+    await p.waitForSelector('.mcard:has(b:text-is("Sodium")) .btn.done', { timeout: 60000 });
+    await p.click('[data-page=builds]'); await wait(700);
+    const c = await config();
+    const b = c.builds[0];
+    must(fs.readdirSync(path.join(root, 'builds', b.id, 'modsets', `${b.version}-fabric`)).some((f) => /^sodium/.test(f)), 'мод не попал в папку сборки');
+    const url = await p.evaluate((f) => window.versus.call('builds.pick', f).then((r) => r.data), img);
+    await p.evaluate(([x, u]) => window.versus.call('builds.save', { ...x, background: u }), [b, url]);
+    must((await config()).builds[0].background, 'фон не сохранился');
+    return (await p.innerText('#builds .cap')).replace(/\n/g, ' · ');
   });
   await step('новости', async () => {
     await p.click('[data-page=home]'); await wait(300);
@@ -111,6 +134,20 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
     await p.click('#play'); await p.click('#modal button:text-is("Закрыть игру")');
     await p.waitForSelector('.play:not(.run)');
     await wait(500); must(!(await p.getAttribute('#modal', 'class')).includes('on'), 'показана ошибка');
+  });
+  await step('запуск сборки', async () => {
+    await p.click('[data-page=builds]'); await wait(500);
+    await p.click('.glass'); await p.click('button:text-is("Играть без лицензии")');
+    await p.waitForSelector('.glass >> text=Игра запущена', { timeout: 240000 });
+    const read = () => fs.readFileSync(path.join(root, 'logs', 'game.log'), 'utf8');
+    for (let i = 0; i < 150 && !/gui\.png-atlas|Sound engine started/.test(read()) && await p.$('.play.run'); i++) await wait(1000);
+    await wait(4000);
+    must(await p.$('.play.run'), 'игра закрылась');
+    must(/sodium/i.test(read()), 'мод сборки не загрузился');
+    desktop('6-build-game.png');
+    await p.click('.glass'); await p.click('#modal button:text-is("Закрыть игру")');
+    await p.waitForSelector('.play:not(.run)');
+    return 'игра идёт с модами сборки';
   });
   console.log(errors.length ? `Ошибки интерфейса: ${errors.join('; ')}` : 'Ошибок интерфейса нет');
   await app.close();

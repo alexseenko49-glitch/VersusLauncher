@@ -16,6 +16,7 @@ const defaults = (lang = 'ru') => ({
   resolution: 'auto', memory: 4, windowed: true, jvmOn: true, jvmArgs: DEFAULT_JVM,
   javaPath: '', snapshots: false, hideOnPlay: false, animations: true,
   termsAccepted: false, tutorialDone: false, offlineNoticeHidden: false,
+  builds: [], buildId: null,
   profileId: 'default',
   profiles: [{ id: 'default', name: 'Default', type: 'offline', nick: `Player${100 + crypto.randomInt(900)}` }],
 });
@@ -34,6 +35,7 @@ const editable = {
   memory: (v) => Number.isInteger(v) && v >= 1 && v <= 64,
   jvmArgs: str(4000),
   profileId: str(64),
+  buildId: str(64),
 };
 
 class Config {
@@ -43,6 +45,7 @@ class Config {
     try {
       const saved = JSON.parse(fs.readFileSync(this.file, 'utf8'));
       Object.assign(this.data, saved);
+      if (!Array.isArray(this.data.builds)) this.data.builds = [];
       if (!Array.isArray(this.data.profiles) || !this.data.profiles.length) this.data.profiles = defaults().profiles;
     } catch (e) {
       // Повреждённый файл сохраняем рядом, а не затираем.
@@ -60,6 +63,7 @@ class Config {
     for (const [k, v] of Object.entries(p || {})) {
       if (!editable[k]?.(v)) throw new Error(`Недопустимое значение: ${k}`);
       if (k === 'profileId' && !this.data.profiles.some((x) => x.id === v)) throw new Error('Профиль не найден');
+      if (k === 'buildId' && !this.data.builds.some((x) => x.id === v)) throw new Error('Сборка не найдена.');
       this.data[k] = v;
     }
     this.save();

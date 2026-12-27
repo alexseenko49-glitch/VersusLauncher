@@ -1,8 +1,9 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, dialog, net, screen, session } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, net, screen, session, protocol } = require('electron');
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
+const { pathToFileURL } = require('url');
 const os = require('os');
 const core = require('../core/net');
 const game = require('../core/game');
@@ -10,6 +11,8 @@ const { getManifest } = require('../core/versions');
 const { parseOptiFine, findOptiFine } = require('../core/loaders');
 const { Config, totalGb } = require('./config');
 const { Auth } = require('./auth');
+const { Builds } = require('./builds');
+const art = require('../core/art');
 const mods = require('./mods');
 const cosmetics = require('../core/cosmetics');
 const i18n = require('../shared/i18n');
@@ -27,12 +30,35 @@ let win;
 const t = (s) => i18n.translate(s, config.data.lang);
 let config;
 let auth;
+let builds;
 let job = null; // идёт установка: AbortController
 let proc = null; // запущенная игра
+let runningDir = null; // папка, из которой она запущена
 
 const send = (ch, data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); };
 const instanceDir = (p = config.profile) => path.join(ROOT, 'instances', p.id);
-const modsDir = () => game.modSetDir(instanceDir(), config.data.version, config.data.loader || 'fabric');
+
+/** С чем работаем: обычная игра (настройки главной) или сборка по её id. */
+function target(id) {
+  if (id) {
+    const b = builds.get(id);
+    return { version: b.version, loader: b.loader, mods: true, optifine: false, dir: builds.folder(id), modsDir: builds.modsDir(b) };
+  }
+  const { version, loader, mods: on, optifine } = config.data;
+  return { version, loader, mods: on, optifine, dir: instanceDir(), modsDir: game.modSetDir(instanceDir(), version, loader || 'fabric') };
+}
+
+// Картинки сборок и фон отдаём интерфейсу через свой протокол — доступа к остальным файлам у него нет.
+protocol.registerSchemesAsPrivileged([{ scheme: 'versus-file', privileges: { standard: true, secure: true, corsEnabled: true, supportFetchAPI: true } }]);
+function serveFile(req) {
+  const u = new URL(req.url);
+  const parts = u.pathname.split('/').filter(Boolean);
+  const file = u.host === 'art' && parts.length && parts.every((x) => /^[\w.-]+$/.test(x) && !x.includes('..')) ? path.join(art.artDir(ROOT), ...parts) : builds.resolve(u.host, parts);
+  const none = () => new Response(null, { status: 404 });
+  if (!file) return none();
+  // Заголовок нужен, чтобы страница могла прочитать пиксели панорамы.
+  return net.fetch(pathToFileURL(file).href).then((r) => new Response(r.body, { headers: { 'Content-Type': r.headers.get('content-type') || 'image/png', 'Access-Control-Allow-Origin': '*' } }), none);
+}
 
 // ---------- окно ----------
 function fitZoom() {
@@ -81,18 +107,20 @@ function onProgress(p) {
   send('progress', p);
 }
 
-function gameOptions(account) {
+function gameOptions(account, id) {
   const c = config.data;
+  const x = target(id);
   return {
-    root: ROOT, mc: c.version, loader: c.loader, optifine: c.optifine, mods: c.mods, cosmetics: c.cosmetics, gameDir: instanceDir(), account,
+    root: ROOT, mc: x.version, loader: x.loader, optifine: x.optifine, mods: x.mods, cosmetics: c.cosmetics, gameDir: x.dir, account,
     memoryMb: c.memory * 1024, jvmArgs: c.jvmOn ? c.jvmArgs : '', fullscreen: !c.windowed,
     resolution: c.resolution === 'auto' ? null : c.resolution.split('x').map(Number),
     javaPath: c.javaPath, launcherVersion: app.getVersion(),
   };
 }
 
-async function play({ deep = false } = {}) {
+async function play({ deep = false, build = null } = {}) {
   if (job || proc) throw new Error('Игра уже запускается.');
+  if (build) builds.get(build);
   job = new AbortController();
   const { signal } = job;
   let plan;
@@ -110,7 +138,7 @@ async function play({ deep = false } = {}) {
         send('toast', { text: 'Нет интернета — доступна только одиночная игра.' });
       }
     }
-    plan = await game.prepare({ ...gameOptions(account), signal, deep, onProgress, onStage: (stage) => send('game', { state: 'preparing', stage }) });
+    plan = await game.prepare({ ...gameOptions(account, build), signal, deep, onProgress, onStage: (stage) => send('game', { state: 'preparing', stage }) });
     core.throwIfAborted(signal);
   } catch (e) {
     send('game', { state: 'idle' });
@@ -125,6 +153,7 @@ async function play({ deep = false } = {}) {
   const out = fs.createWriteStream(logFile);
   let tail = '';
   let killed = false;
+  runningDir = target(build).dir;
   let finished = false;
   proc = game.launch(plan, { onLog: (s) => { out.write(s); tail = (tail + s).slice(-20000); } });
   proc.stopByUser = () => { killed = true; proc.kill(); };
@@ -205,8 +234,8 @@ async function news(force) {
 }
 
 const folders = {
-  game: () => instanceDir(),
-  mods: () => modsDir(),
+  game: (x) => x.dir,
+  mods: (x) => x.modsDir,
   root: () => ROOT,
   logs: () => path.join(ROOT, 'logs'),
 };
@@ -216,7 +245,7 @@ const commands = {
   set: async (p) => {
     config.patch(p);
     // Мод перечитывает выбор на лету, поэтому обновляем файл, даже если игра уже запущена.
-    if (p.cosmetics) await cosmetics.writeConfig(instanceDir(), config.data.cosmetics);
+    if (p.cosmetics) await cosmetics.writeConfig(proc ? runningDir : instanceDir(), config.data.cosmetics);
     return config.data;
   },
   versions: async () => (await getManifest(ROOT)).versions.map((v) => ({ id: v.id, type: v.type, date: v.releaseTime })),
@@ -236,26 +265,42 @@ const commands = {
   play,
   cancel: () => { job?.abort(); },
   stop: () => { proc?.stopByUser(); },
-  folder: async (kind) => {
-    const dir = folders[kind]?.();
+  folder: async (a) => {
+    const { kind, build } = typeof a === 'string' ? { kind: a } : a || {};
+    const dir = Object.hasOwn(folders, kind) ? folders[kind](target(build)) : null;
     if (!dir) throw new Error('Неизвестная папка.');
     await fsp.mkdir(dir, { recursive: true });
     const err = await shell.openPath(dir);
     if (err) throw new Error(err);
   },
   link: (url) => { if (LINKS.test(url)) return shell.openExternal(url); throw new Error('Ссылка заблокирована.'); },
-  'mods.list': () => mods.list(modsDir()),
-  'mods.pick': async () => {
+  'mods.list': (a) => mods.list(target(a?.build).modsDir),
+  'mods.pick': async (a) => {
+    const dir = target(a?.build).modsDir;
     const r = await dialog.showOpenDialog(win, { title: t('Выбери моды'), filters: [{ name: t('Моды'), extensions: ['jar'] }], properties: ['openFile', 'multiSelections'] });
-    if (!r.canceled) await mods.add(modsDir(), r.filePaths);
-    return mods.list(modsDir());
+    if (!r.canceled) await mods.add(dir, r.filePaths);
+    return r.canceled ? 0 : r.filePaths.length;
   },
-  'mods.add': async (paths) => { await mods.add(modsDir(), paths); return mods.list(modsDir()); },
-  'mods.toggle': async (f) => { await mods.toggle(modsDir(), f); return mods.list(modsDir()); },
-  'mods.remove': async (f) => { await mods.remove(modsDir(), f); return mods.list(modsDir()); },
-  'mods.search': (q) => mods.search(q || {}, config.data.version, config.data.loader || 'fabric'),
+  'mods.add': ({ build, paths }) => mods.add(target(build).modsDir, paths),
+  'mods.toggle': ({ build, file }) => mods.toggle(target(build).modsDir, file),
+  'mods.remove': ({ build, file }) => mods.remove(target(build).modsDir, file),
+  'mods.search': (q) => { const x = target(q?.build); return mods.search(q || {}, x.version, x.loader || q?.loader || 'fabric'); },
   'mods.details': (id) => mods.details(id),
-  'mods.install': (id) => mods.install(modsDir(), id, config.data.version, config.data.loader || 'fabric'),
+  'mods.install': ({ build, id }) => { const x = target(build); return mods.install(x.modsDir, id, x.version, x.loader || 'fabric'); },
+  'builds.save': async (p) => ({ build: await builds.save(p || {}), config: config.data }),
+  'builds.migrate': ({ id, from }) => builds.migrate(id, from),
+  'builds.remove': async (id) => {
+    if (proc && runningDir === builds.folder(id)) throw new Error('Сначала закрой игру.');
+    await builds.remove(id, (dir) => shell.trashItem(dir));
+    return config.data;
+  },
+  'builds.pick': async (file) => {
+    if (typeof file === 'string') return builds.pick(file);
+    const r = await dialog.showOpenDialog(win, { title: t('Выбери картинку'), properties: ['openFile'], filters: [{ name: t('Картинки'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }] });
+    return r.canceled ? null : builds.pick(r.filePaths[0]);
+  },
+  'art.panorama': (mc) => art.panorama(ROOT, String(mc)),
+  'art.logo': () => art.logo(ROOT),
   'optifine.has': async () => !!(await findOptiFine(ROOT, config.data.version)),
   'optifine.get': () => openOptiFine(),
   'java.pick': async () => {
@@ -292,6 +337,8 @@ if (!app.requestSingleInstanceLock()) {
     const lang = SHOT ? process.env.VERSUS_LANG || 'ru' : /^(ru|uk|be|kk)/i.test(app.getLocale()) ? 'ru' : 'en';
     config = new Config(app.getPath('userData'), lang);
     auth = new Auth(app.getPath('userData'), (url, o) => net.fetch(url, o));
+    builds = new Builds(config, ROOT);
+    protocol.handle('versus-file', serveFile);
     createWindow();
   });
   app.on('window-all-closed', () => app.quit());
