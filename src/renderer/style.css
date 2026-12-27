@@ -30,7 +30,7 @@ nav button{position:absolute;left:0;width:227px;height:62px;padding:2px 0 0 85px
 nav button svg{position:absolute;left:31px;top:15px;width:32px;height:32px;transition:transform .35s var(--ease)}
 nav button:hover{color:#d6cdf3}nav button:hover svg{transform:scale(1.1)}
 nav button.on{color:#fff}
-nav button:nth-of-type(1){top:193px}nav button:nth-of-type(2){top:259px}nav button:nth-of-type(3){top:323px}nav button:nth-of-type(4){top:387px}nav button:nth-of-type(5){top:451px}nav button:nth-of-type(6){top:515px}nav button:nth-of-type(7){top:579px}
+nav button:nth-of-type(1){top:193px}nav button:nth-of-type(2){top:259px}nav button:nth-of-type(3){top:323px}nav button:nth-of-type(4){top:387px}nav button:nth-of-type(5){top:451px}nav button:nth-of-type(6){top:515px}nav button:nth-of-type(7){top:579px}nav button:nth-of-type(8){top:643px}
 .nav-pill{position:absolute;left:0;top:191px;width:227px;height:67px;border-radius:0 9px 9px 0;border:1px solid #50309a;border-left:0;background:linear-gradient(90deg,#4f2b9f,#41257e 50%,#33235d);transition:transform .45s var(--ease),opacity .3s}
 .nav-pill:before{content:"";position:absolute;left:0;top:-1px;bottom:-1px;width:6px;background:#9a61fb}
 .ver{position:absolute;left:17px;bottom:31px;width:210px;height:77px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:#a779f5;font-size:16px;line-height:23px;padding:2px 0 0 64px;transition:border-color .2s,background .2s}
@@ -297,3 +297,24 @@ select{height:46px;padding:0 38px 0 14px;border-radius:9px;border:1.500px solid 
 .seg{display:flex;gap:8px}.seg button{flex:1;height:46px;border-radius:9px;border:1.500px solid #37324c;background:#13141d;text-align:center;color:#cfc7e6;transition:.2s}.seg button.on{background:var(--sel);border-color:#7b48dc;color:#fff}.seg button[disabled]{opacity:.35;cursor:default}
 .presets{display:flex;flex-wrap:wrap;gap:8px}.presets button{width:58px;height:58px;border-radius:11px;border:2px solid #37324c;background:#13141d;overflow:hidden;transition:.2s}.presets button:hover{border-color:#6d50b5}.presets button.on{border-color:var(--acc);background:#2a1d52}.presets img{width:100%;height:100%;object-fit:contain;padding:5px;display:block}.presets img.full{object-fit:cover;padding:0}.presets .up{text-align:center;font-size:28px;color:#b9aee0;line-height:50px}
 .artpick{display:flex;align-items:center;gap:12px}.artpick .prev{width:112px;height:62px;border-radius:9px;border:1.500px solid #37324c;background:#13141d center/cover no-repeat;flex:none;display:grid;place-items:center;font-size:13px;color:var(--dim);text-align:center;line-height:16px}.artpick .prev.fit{background-size:contain}
+
+.bld.add .sq svg{width:52px;height:44px;opacity:.85}
+/* косметика 1.6 */
+.stage .worn{max-height:calc(100% - 130px);overflow-y:auto}
+.stage .worn .chip{display:flex;align-items:center;background:#2a2145e6;border:1px solid #54458a;border-radius:20px;overflow:hidden;font-size:15px;color:#ddd2fb;transition:.2s}
+.stage .worn .chip button{background:none;border:0;border-radius:0;padding:5px 4px 5px 13px}.stage .worn .chip button+button{padding:5px 11px 5px 6px;opacity:.75}.stage .worn .chip button+button:hover{opacity:1;color:#ff8fa3;background:none}.stage .worn .chip button:hover{background:none;color:#fff}
+.stage .worn .chip.on{border-color:#c9a6ff;background:#4a2f8ae6}.stage .worn .chip u{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;text-decoration:none}
+.stage .paint{position:absolute;left:14px;right:14px;bottom:14px;background:#17142af2;border:1px solid #54458a;border-radius:13px;padding:11px 14px 13px;cursor:default;animation:rise .25s var(--ease)}
+.stage .paint p{font-size:15px;color:#cfc4ee;margin-bottom:9px}.stage .paint div{display:flex;gap:8px;flex-wrap:wrap}
+.stage .paint button{width:31px;height:31px;border-radius:50%;border:2px solid #ffffff30;transition:transform .15s}.stage .paint button:hover{transform:scale(1.130)}.stage .paint button.on{border-color:#fff;box-shadow:0 0 0 2px #9a5cff}
+.outfits{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:14px}.outfits .btn{height:38px;border-radius:19px;padding:0 16px;font-size:15.500px;gap:9px}.outfits .btn svg{width:18px;height:18px}
+.outfits .set1{display:flex;align-items:center;height:38px;border-radius:19px;background:#241b42;border:1px solid #54458a;font-size:15.500px;color:#e4dafc}.outfits .set1 button{padding:0 4px 0 15px;height:100%}.outfits .set1 button+button{padding:0 13px 0 6px;opacity:.6}.outfits .set1 button+button:hover{opacity:1;color:#ff8fa3}
+.outfits select{height:38px;border-radius:19px;font-size:15.500px;margin-left:auto}
+/* галерея */
+#gallery{display:flex;flex-direction:column;padding:28px 40px 0}#gallery .top{display:flex;align-items:center;gap:14px;margin-bottom:18px}#gallery h2{font:500 32px/40px Roboto;margin-right:auto}#gallery .tabs{margin:0}
+#gallery .body{flex:1;min-height:0;overflow-y:auto;padding:3px 10px 30px 3px}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.pic{position:relative;aspect-ratio:16/9;border-radius:11px;overflow:hidden;border:1px solid #292637;background:#1c1a29;transition:transform .3s var(--ease),border-color .2s;animation:rise .4s var(--ease) both}.pic:hover{transform:translateY(-3px);border-color:#6d50b5}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}.pic span{position:absolute;left:0;right:0;bottom:0;padding:22px 13px 9px;font-size:14.500px;color:#eee8fb;background:linear-gradient(transparent,#0a0910d0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.full{display:block;max-width:100%;max-height:560px;margin:0 auto;border-radius:9px}
+.world{display:flex;align-items:center;gap:18px;max-width:1080px;padding:15px 20px;margin-bottom:11px;background:var(--panel2);border:1px solid #292637;border-radius:12px;animation:rise .4s var(--ease) both}.world .in{flex:1;min-width:0}.world b{font-weight:500;font-size:19px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.world small{color:var(--dim);font-size:15px;display:block}

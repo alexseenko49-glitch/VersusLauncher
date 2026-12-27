@@ -10,7 +10,7 @@ const root = process.env.VERSUS_ROOT || path.join(os.tmpdir(), 'versus-smoke');
 
 (async () => {
   const plan = await G.prepare({
-    root, mc, loader: loader === 'none' ? null : loader, mods: true, cosmetics: { enabled: true, items: { back: 'angel-wings', pet: 'chess-knight' } }, gameDir: path.join(root, 'instances', 'smoke'),
+    root, mc, loader: loader === 'none' ? null : loader, mods: true, cosmetics: { enabled: true, items: { back: ['angel-wings'], pet: ['chess-knight', 'mini-chests'] } }, gameDir: path.join(root, 'instances', 'smoke'),
     account: { name: 'Smoke', uuid: G.offlineUuid('Smoke'), token: '0' },
     memoryMb: 2048, jvmArgs: G.DEFAULT_JVM, onStage: (s) => console.log(s),
   });

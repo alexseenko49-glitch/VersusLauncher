@@ -97,5 +97,31 @@
     return { yaw, pitch, scale: size * 0.86 / Math.max(x1 - x0, y1 - y0), ox: (x0 + x1) / 2, oy: (y0 + y1) / 2 };
   }
 
-  window.Preview = { draw, fit };
+  /** Сдвигает оттенок; белое и серое сначала подкрашивает. */
+  function tint(rgb, hue) {
+    const [r, g, b] = [rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255].map((v) => v / 255);
+    const max = Math.max(r, g, b); const d = max - Math.min(r, g, b);
+    let s = max ? d / max : 0;
+    let h = !d ? 0 : max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    if (s < 0.3) { h = hue / 60; s = 0.5; } else h += hue / 60;
+    h = (h % 6 + 6) % 6;
+    return [5, 3, 1].reduce((out, n) => { const k = (n + h) % 6; return out << 8 | Math.round((max - max * s * Math.max(0, Math.min(1, k, 4 - k))) * 255); }, 0);
+  }
+
+  const cache = new Map();
+  /** Части всех надетых предметов: с перекраской и разведёнными по высоте спутниками. */
+  function wornParts(items, hues = {}) {
+    const pets = items.filter((i) => i.slot === 'pet');
+    return items.flatMap((i) => {
+      const hue = hues[i.id] || 0;
+      const key = `${i.id}/${hue}`;
+      if (!cache.has(key)) cache.set(key, hue ? i.parts.map((p) => ({ ...p, boxes: p.boxes.map((b) => [...b.slice(0, 6), tint(b[6], hue), b[7], b[8]]) })) : i.parts);
+      const n = pets.indexOf(i);
+      if (n < 0 || pets.length < 2) return cache.get(key);
+      const place = [[0, 1, [0, -9, 8][n % 3], 0, 0, 0, 0], [1, 1, Math.PI * 2 * n / pets.length, 0, 0, 0, 0]];
+      return cache.get(key).map((p) => (p.attach === 'world' ? { ...p, ops: [...place, ...p.ops] } : p));
+    });
+  }
+
+  window.Preview = { draw, fit, tint, wornParts };
 })();

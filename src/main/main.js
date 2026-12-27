@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, dialog, net, screen, session, protocol, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, net, screen, session, protocol, powerSaveBlocker, nativeImage } = require('electron');
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
@@ -13,6 +13,7 @@ const { Config, totalGb } = require('./config');
 const { Auth } = require('./auth');
 const { Builds } = require('./builds');
 const art = require('../core/art');
+const { Library } = require('./library');
 const mods = require('./mods');
 const cosmetics = require('../core/cosmetics');
 const i18n = require('../shared/i18n');
@@ -31,6 +32,7 @@ const t = (s) => i18n.translate(s, config.data.lang);
 let config;
 let auth;
 let builds;
+let library;
 let job = null; // идёт установка: AbortController
 let proc = null; // запущенная игра
 let runningDir = null; // папка, из которой она запущена
@@ -50,10 +52,11 @@ function target(id) {
 
 // Картинки сборок и фон отдаём интерфейсу через свой протокол — доступа к остальным файлам у него нет.
 protocol.registerSchemesAsPrivileged([{ scheme: 'versus-file', privileges: { standard: true, secure: true, corsEnabled: true, supportFetchAPI: true } }]);
-function serveFile(req) {
+async function serveFile(req) {
   const u = new URL(req.url);
   const parts = u.pathname.split('/').filter(Boolean);
-  const file = u.host === 'art' && parts.length && parts.every((x) => /^[\w.-]+$/.test(x) && !x.includes('..')) ? path.join(art.artDir(ROOT), ...parts) : builds.resolve(u.host, parts);
+  const shot = () => library.shotPath(parts[0], decodeURIComponent(parts[1] || '')).catch(() => null);
+  const file = u.host === 'shot' ? await shot() : u.host === 'art' && parts.length && parts.every((x) => /^[\w.-]+$/.test(x) && !x.includes('..')) ? path.join(art.artDir(ROOT), ...parts) : builds.resolve(u.host, parts);
   const none = () => new Response(null, { status: 404 });
   if (!file) return none();
   // Заголовок нужен, чтобы страница могла прочитать пиксели панорамы.
@@ -154,6 +157,17 @@ async function play({ deep = false, build = null } = {}) {
   let tail = '';
   let killed = false;
   runningDir = target(build).dir;
+  // Время в игре записываем каждую минуту: не потеряется, даже если закрыть лаунчер.
+  let counted = Date.now();
+  const count = () => {
+    const key = build || 'main';
+    const now = Date.now();
+    config.data.playtime[key] = Math.round(((config.data.playtime[key] || 0) + (now - counted) / 1000) * 10) / 10;
+    counted = now;
+    config.save();
+    send('config', config.data);
+  };
+  const clock = setInterval(count, 60000);
   let finished = false;
   proc = game.launch(plan, { onLog: (s) => { out.write(s); tail = (tail + s).slice(-20000); } });
   proc.stopByUser = () => { killed = true; proc.kill(); };
@@ -162,6 +176,8 @@ async function play({ deep = false, build = null } = {}) {
   const finish = (code, err) => {
     if (finished) return;
     finished = true;
+    clearInterval(clock);
+    count();
     out.end();
     proc = null;
     if (!win.isDestroyed()) win.show();
@@ -299,6 +315,38 @@ const commands = {
     const r = await dialog.showOpenDialog(win, { title: t('Выбери картинку'), properties: ['openFile'], filters: [{ name: t('Картинки'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }] });
     return r.canceled ? null : builds.pick(r.filePaths[0]);
   },
+  'builds.export': async (id) => {
+    const b = builds.get(id);
+    const r = await dialog.showSaveDialog(win, { title: t('Поделиться сборкой'), defaultPath: `${b.name.replace(/[<>:"/\\|?*]/g, '')}.versus`, filters: [{ name: t('Сборка VersusLauncher'), extensions: ['versus'] }] });
+    return r.canceled ? null : { file: path.basename(r.filePath), own: await builds.export(id, r.filePath) };
+  },
+  'builds.import': async (file) => {
+    if (typeof file !== 'string') {
+      const r = await dialog.showOpenDialog(win, { title: t('Открыть сборку'), properties: ['openFile'], filters: [{ name: t('Сборка VersusLauncher'), extensions: ['versus'] }] });
+      if (r.canceled) return null;
+      [file] = r.filePaths;
+    }
+    return { ...(await builds.import(file)), config: config.data };
+  },
+  'builds.installAll': ({ id, mods: list }) => builds.installAll(builds.get(id), list),
+  shots: () => library.shots(),
+  'shots.thumb': async ({ source, file }) => {
+    const p = await library.shotPath(source, file);
+    try {
+      const img = process.platform === 'linux' ? nativeImage.createFromPath(p).resize({ width: 480 }) : await nativeImage.createThumbnailFromPath(p, { width: 480, height: 270 });
+      return `data:image/jpeg;base64,${img.toJPEG(82).toString('base64')}`;
+    } catch { return null; }
+  },
+  'shots.show': async ({ source, file }) => shell.showItemInFolder(await library.shotPath(source, file)),
+  'shots.trash': async ({ source, file }) => shell.trashItem(await library.shotPath(source, file)),
+  worlds: () => library.worlds(),
+  'worlds.backup': async ({ source, world }) => {
+    if (proc && runningDir === library.source(source).dir) throw new Error('Сначала закрой игру: мир сейчас меняется, и копия может испортиться.');
+    await library.backup(source, world);
+  },
+  'worlds.backupAll': (id) => library.backupAll(id),
+  'worlds.restore': ({ source, world, copy }) => library.restore(source, world, copy),
+  'worlds.folder': async () => { await fsp.mkdir(library.backups, { recursive: true }); return shell.openPath(library.backups); },
   'art.panorama': (mc) => art.panorama(ROOT, String(mc)),
   'art.logo': () => art.logo(ROOT),
   'optifine.has': async () => !!(await findOptiFine(ROOT, config.data.version)),
@@ -342,6 +390,7 @@ if (!app.requestSingleInstanceLock()) {
     config = new Config(app.getPath('userData'), lang);
     auth = new Auth(app.getPath('userData'), (url, o) => net.fetch(url, o));
     builds = new Builds(config, ROOT);
+    library = new Library(() => [{ id: 'main', name: '', dir: instanceDir() }, ...config.data.builds.map((b) => ({ id: b.id, name: b.name, dir: builds.folder(b.id) }))], ROOT);
     protocol.handle('versus-file', serveFile);
     createWindow();
   });

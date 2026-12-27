@@ -63,8 +63,8 @@ function face(node, p) {
 }
 
 // ---------- страницы ----------
-const NAV = ['home', 'profiles', 'builds', 'mods', 'cosmetics', 'settings', 'about'];
-const pages = { home() {}, profiles: renderProfiles, cosmetics: () => window.renderCosmetics(), mods: () => window.renderMods(), builds: () => window.renderBuilds(), settings: renderSettings, about: renderAbout, news: renderNews };
+const NAV = ['home', 'profiles', 'builds', 'mods', 'cosmetics', 'gallery', 'settings', 'about'];
+const pages = { home() {}, profiles: renderProfiles, cosmetics: () => window.renderCosmetics(), mods: () => window.renderMods(), builds: () => window.renderBuilds(), gallery: () => window.renderGallery(), settings: renderSettings, about: renderAbout, news: renderNews };
 let page = 'home';
 function go(name) {
   page = name;
@@ -75,7 +75,7 @@ function go(name) {
   $$('#nav button').forEach((b, n) => b.classList.toggle('on', n === i));
   const pill = $('.nav-pill');
   pill.style.opacity = i < 0 ? 0 : 1;
-  if (i >= 0) pill.style.transform = `translateY(${[0, 65, 129, 193, 257, 321, 385][i]}px)`;
+  if (i >= 0) pill.style.transform = `translateY(${[0, 65, 129, 193, 257, 321, 385, 449][i]}px)`;
 }
 
 // ---------- выпадающие списки ----------
@@ -162,6 +162,14 @@ function render() {
   if (page !== 'home') pages[page]();
 }
 
+/** «3 ч 20 мин» из секунд; меньше минуты не показываем. */
+function played(sec) {
+  const min = Math.floor((sec || 0) / 60);
+  if (!min) return '';
+  return min < 60 ? `${min} мин` : `${Math.floor(min / 60)} ч ${min % 60} мин`;
+}
+window.versus.on('config', (c) => { cfg = c; if (phase.state === 'idle') renderStatus(); });
+
 let statusSeq = 0;
 async function renderStatus() {
   const extra = [cfg.loader === 'forge' && 'Forge', cfg.loader === 'fabric' && 'Fabric', cfg.optifine && 'OptiFine'].filter(Boolean);
@@ -171,7 +179,8 @@ async function renderStatus() {
   const has = (await call('installed', cfg.version))[cfg.version];
   if (seq !== statusSeq || phase.state !== 'idle') return;
   const lic = profile().type === 'microsoft' ? 'лицензия' : `без лицензии, ник ${profile().nick}`;
-  $('#stText').textContent = t(`${has ? 'Установлена' : 'Скачается при первом запуске'} · ${lic}`);
+  const time = played(cfg.playtime.main);
+  $('#stText').textContent = [t(`${has ? 'Установлена' : 'Скачается при первом запуске'} · ${lic}`), time && t(`в игре ${time}`)].filter(Boolean).join(' · ');
 }
 
 function renderNewsCard() {
@@ -498,7 +507,7 @@ function applyLang() {
   shownLang = cfg.lang;
   document.documentElement.lang = cfg.lang;
   if (!originals.size) {
-    const skip = '#profiles,#builds,#mods,#cosmetics,#settings,#about,#news,#modal,#tour,#tip,#toasts,.menu,.status,#newsBody,script';
+    const skip = '#profiles,#gallery,#builds,#mods,#cosmetics,#settings,#about,#news,#modal,#tour,#tip,#toasts,.menu,.status,#newsBody,script';
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) { const n = walk.currentNode; if (/[а-яё]/i.test(n.data) && !n.parentElement.closest(skip)) originals.set(n, n.data); }
   }
@@ -593,7 +602,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (SHOT) {
     if (SHOT === 'shot') toggleMenu('#verSelect', '#verMenu'); // ровно сцена с макета
     if (SHOT === 'cosmetics') {
-      Object.assign(cfg, { version: '1.21.11', loader: 'fabric', cosmetics: { enabled: true, items: { back: 'angel-wings', pet: 'mini-chests', head: 'halo' } } });
+      Object.assign(cfg, { version: '1.21.11', loader: 'fabric', cosmetics: { ...cfg.cosmetics, items: { back: ['angel-wings'], pet: ['chess-knight', 'mini-chests', 'cat'], head: ['halo'] } } });
       render();
       go('cosmetics');
     }

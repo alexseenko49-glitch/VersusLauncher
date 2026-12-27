@@ -128,7 +128,8 @@
     const known = new Set($$('.bld', ui.row).map((x) => x.dataset.id));
     ui.row.replaceChildren(...cfg.builds.map((x) => el('button', { class: `bld${x === b ? ' cur' : ''}`, 'data-id': x.id, 'aria-pressed': String(x === b), style: known.has(x.id) ? 'animation:none' : '', onclick: guard(async () => { if (x.id !== cfg.buildId) await set({ buildId: x.id }); }) },
       el('span', { class: 'sq' }, iconImg(x)), el('b', {}, document.createTextNode(x.name)))),
-    el('button', { class: 'bld add', 'data-id': 'add', style: known.has('add') ? 'animation:none' : '', onclick: () => edit(null) }, el('span', { class: 'sq' }, '+'), el('b', {}, 'Создать')));
+    el('button', { class: 'bld add', 'data-id': 'add', style: known.has('add') ? 'animation:none' : '', onclick: () => edit(null) }, el('span', { class: 'sq' }, '+'), el('b', {}, 'Создать')),
+    el('button', { class: 'bld add', 'data-id': 'open', style: known.has('open') ? 'animation:none' : '', onclick: guard(() => receive()) }, el('span', { class: 'sq', html: icon('folder') }), el('b', {}, 'Открыть файл')));
     ui.row.scrollLeft = scroll;
     $('.cur', ui.row)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     ui.play.style.display = b ? '' : 'none';
@@ -138,10 +139,10 @@
       return;
     }
     const info = el('small');
-    const drawInfo = () => { const what = b.loader ? `${loaderName(b.loader)} · модов: ${counts[b.id] ?? 0}` : 'Без модов'; info.textContent = `Minecraft ${b.version} · ${t(what)}`; };
+    const drawInfo = () => { const what = b.loader ? `${loaderName(b.loader)} · модов: ${counts[b.id] ?? 0}` : 'Без модов'; info.textContent = `Minecraft ${b.version} · ${t(what)}${played(cfg.playtime[b.id]) ? ` · ${t(`в игре ${played(cfg.playtime[b.id])}`)}` : ''}`; };
     drawInfo();
     ui.cap.replaceChildren(...[el('h2', {}, document.createTextNode(b.name)), b.caption && el('p', {}, document.createTextNode(b.caption)), info].filter(Boolean));
-    ui.tools.replaceChildren(btn('Моды', () => window.openMods(b.id)), btn('Изменить', () => edit(b)), btn('Папка', guard(() => call('folder', { kind: 'game', build: b.id }))), btn('Удалить', () => remove(b), 'bad'));
+    ui.tools.replaceChildren(btn('Моды', () => window.openMods(b.id)), btn('Изменить', () => edit(b)), btn('Папка', guard(() => call('folder', { kind: 'game', build: b.id }))), btn('Поделиться', guard(() => share(b))), btn('Удалить', () => remove(b), 'bad'));
     if (!SHOT) call('mods.list', { build: b.id }).then((l) => { counts[b.id] = l.filter((m) => m.enabled).length; drawInfo(); }, () => {});
     showPhase();
   }
@@ -162,6 +163,28 @@
       foot: [btn('Отмена', closeModal), btn('Удалить', guard(async () => { cfg = await call('builds.remove', b.id); closeModal(); go(page); toast('Сборка перемещена в корзину.'); }), 'bad')],
     });
   }
+
+  async function share(b) {
+    const r = await call('builds.export', b.id);
+    if (!r) return;
+    toast(`Сборка сохранена в «${r.file}». Отправь этот файл другу.`);
+    if (r.own.length) toast(`Свои моды в файл не входят: ${r.own.join(', ')}.`, 'error');
+  }
+
+  /** Сборка от друга: создаём такую же и ставим моды из каталога. */
+  async function receive(file) {
+    const r = await call('builds.import', file);
+    if (!r) return;
+    cfg = r.config;
+    go('builds');
+    if (!r.mods.length) return toast(`Сборка «${r.build.name}» добавлена.`);
+    toast(`Сборка «${r.build.name}» добавлена, ставлю моды: ${r.mods.length}…`);
+    const x = await call('builds.installAll', { id: r.build.id, mods: r.mods });
+    toast(`Моды установлены: ${x.done}.`);
+    if (x.missing.length) toast(`Не нашлись: ${x.missing.join(', ')}.`, 'error');
+    if (page === 'builds') render();
+  }
+  window.receiveBuild = receive;
 
   // ---------- создание и изменение ----------
   async function edit(b) {
@@ -224,6 +247,8 @@
 
   /** Версия или загрузчик сменились: старые моды не подойдут, ставим их заново под новую версию. */
   async function migrate(b, from) {
+    const saved = await call('worlds.backupAll', b.id).catch(() => 0);
+    if (saved) toast(`Перед сменой версии сохранил копии миров: ${saved}.`);
     if (!b.loader || !(counts[b.id] > 0)) return;
     toast(`Подбираю моды для ${b.version}…`);
     try {

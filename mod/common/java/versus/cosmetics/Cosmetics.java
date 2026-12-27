@@ -54,10 +54,24 @@ public final class Cosmetics {
         final List<Part> parts = new ArrayList<>();
     }
 
+    /** Надетый предмет: перекраска и место на орбите, если спутников несколько. */
+    private static final class Worn {
+        Item item;
+        int hue;
+        int index;
+        int count = 1;
+        final Map<Integer, Integer> colors = new HashMap<>();
+
+        int color(int rgb) {
+            return hue == 0 ? rgb : colors.computeIfAbsent(rgb, c -> tint(c, hue));
+        }
+    }
+
     private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("versuslauncher-cosmetics.json");
     private static final long START = System.nanoTime();
     private static Map<String, Item> catalog;
-    private static List<Item> active = new ArrayList<>();
+    private static List<Worn> active = new ArrayList<>();
+    private static float speed = 1;
     private static long checked;
     private static long stamp = -1;
 
@@ -67,6 +81,7 @@ public final class Cosmetics {
         {0, 1, 2, 3, 1, 2, 3, 1, 5, 0, 1, 5}, {0, 4, 5, 3, 4, 5, 3, 4, 2, 0, 4, 2},
         {3, 1, 2, 0, 1, 2, 0, 4, 2, 3, 4, 2}, {0, 1, 5, 3, 1, 5, 3, 4, 5, 0, 4, 5},
     };
+    private static final float[] SHELF = {0, -9, 8};
     private static final float[][] NORMALS = {{-1, 0, 0}, {1, 0, 0}, {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}};
 
     private Cosmetics() {
@@ -92,16 +107,24 @@ public final class Cosmetics {
         return !active.isEmpty();
     }
 
-    private static List<Item> load() throws Exception {
+    private static List<Worn> load() throws Exception {
         if (catalog == null) catalog = readCatalog();
-        List<Item> out = new ArrayList<>();
+        List<Worn> out = new ArrayList<>();
         try (Reader r = Files.newBufferedReader(CONFIG, StandardCharsets.UTF_8)) {
             JsonObject o = parse(r);
             if (!o.get("enabled").getAsBoolean()) return out;
+            speed = o.has("speed") ? o.get("speed").getAsFloat() : 1;
+            JsonObject hues = o.has("hues") ? o.getAsJsonObject("hues") : new JsonObject();
             for (JsonElement e : o.getAsJsonArray("items")) {
-                Item i = catalog.get(e.getAsString());
-                if (i != null) out.add(i);
+                Worn w = new Worn();
+                w.item = catalog.get(e.getAsString());
+                if (w.item == null) continue;
+                if (hues.has(e.getAsString())) w.hue = hues.get(e.getAsString()).getAsInt();
+                out.add(w);
             }
+            int pets = 0;
+            for (Worn w : out) if (w.item.slot.equals("pet")) w.index = pets++;
+            for (Worn w : out) if (w.item.slot.equals("pet")) w.count = pets;
         }
         System.out.println("[VersusCosmetics] active: " + out.size());
         return out;
@@ -147,11 +170,37 @@ public final class Cosmetics {
         return f;
     }
 
+    /** Сдвигает оттенок; белое и серое сначала подкрашивает. Та же формула — в src/renderer/preview.js. */
+    private static int tint(int rgb, int hue) {
+        float r = (rgb >> 16 & 255) / 255f;
+        float g = (rgb >> 8 & 255) / 255f;
+        float b = (rgb & 255) / 255f;
+        float max = Math.max(r, Math.max(g, b));
+        float d = max - Math.min(r, Math.min(g, b));
+        float s = max == 0 ? 0 : d / max;
+        float h = d == 0 ? 0 : max == r ? (g - b) / d : max == g ? (b - r) / d + 2 : (r - g) / d + 4;
+        if (s < 0.3f) {
+            h = hue / 60f;
+            s = 0.5f;
+        } else {
+            h += hue / 60f;
+        }
+        h = (h % 6 + 6) % 6;
+        int out = 0;
+        for (int n : new int[]{5, 3, 1}) {
+            float k = (n + h) % 6;
+            float v = max - max * s * Math.max(0, Math.min(1, Math.min(k, 4 - k)));
+            out = out << 8 | Math.round(v * 255);
+        }
+        return out;
+    }
+
     /** @param hideBack на игроке элитры — вещи на спине не рисуем, чтобы не пересекались */
     public static void draw(Sink sink, Bone body, Bone head, boolean hideBack) {
-        double t = (System.nanoTime() - START) / 1e9;
+        double t = (System.nanoTime() - START) / 1e9 * speed;
         float[] c = new float[3];
-        for (Item item : active) {
+        for (Worn worn : active) {
+            Item item = worn.item;
             if (hideBack && item.slot.equals("back")) continue;
             for (Part part : item.parts) {
                 float[] m = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
@@ -161,6 +210,11 @@ public final class Cosmetics {
                     rotate(m, 2, b.zRot);
                     rotate(m, 1, b.yRot);
                     rotate(m, 0, b.xRot);
+                }
+                if (b == null && worn.count > 1) {
+                    // Спутники летают на разных высотах и не сталкиваются.
+                    translate(m, 0, SHELF[worn.index % 3], 0);
+                    rotate(m, 1, (float) (Math.PI * 2 * worn.index / worn.count));
                 }
                 for (float[] op : part.ops) apply(m, op, t);
                 for (Box box : part.boxes) {
@@ -177,7 +231,7 @@ public final class Cosmetics {
                             sink.vertex((m[0] * c[0] + m[1] * c[1] + m[2] * c[2] + m[3]) / 16f,
                                 (m[4] * c[0] + m[5] * c[1] + m[6] * c[2] + m[7]) / 16f,
                                 (m[8] * c[0] + m[9] * c[1] + m[10] * c[2] + m[11]) / 16f,
-                                nx / len, ny / len, nz / len, box.rgb, box.glow);
+                                nx / len, ny / len, nz / len, worn.color(box.rgb), box.glow);
                         }
                     }
                 }

@@ -20,14 +20,16 @@ function buildFor(mc) {
   return BUILDS.filter(([v]) => cmp(mc, v) >= 0).pop()?.[1] || null;
 }
 
-const valid = (items) => Object.entries(items || {}).filter(([slot, id]) => SLOTS[id] === slot).map(([, id]) => id);
+const MAX = 6; // столько предметов можно надеть из одной вкладки
+/** Плоский список надетого: {back:['angel-wings'], pet:['bee','cat']} → ['angel-wings','bee','cat'] */
+const valid = (items) => Object.entries(items || {}).flatMap(([slot, ids]) => [...new Set([].concat(ids || []))].filter((id) => SLOTS[id] === slot).slice(0, MAX));
 
 /** Мод перечитывает этот файл каждую секунду, поэтому выбор меняется прямо в игре. */
-async function writeConfig(gameDir, { enabled, items }) {
+async function writeConfig(gameDir, { enabled, items, hues = {}, speed = 1 }) {
   const dir = path.join(gameDir, 'config');
   await fsp.mkdir(dir, { recursive: true });
   const f = path.join(dir, 'versuslauncher-cosmetics.json');
-  await fsp.writeFile(`${f}.tmp`, JSON.stringify({ enabled: !!enabled, items: valid(items) }));
+  await fsp.writeFile(`${f}.tmp`, JSON.stringify({ enabled: !!enabled, items: valid(items), hues, speed }));
   await fsp.rename(`${f}.tmp`, f);
 }
 
@@ -41,4 +43,4 @@ async function sync(modsDir, gameDir, mc, loader, c) {
   return true;
 }
 
-module.exports = { buildFor, valid, writeConfig, sync, SLOTS, JAR };
+module.exports = { buildFor, valid, MAX, writeConfig, sync, SLOTS, JAR };

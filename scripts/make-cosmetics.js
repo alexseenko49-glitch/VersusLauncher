@@ -238,6 +238,106 @@ const orbit = (n, i, r, y, rate, bob = 1.2) => [ty(y, bob, 1.7, i * 2.1), spin(1
   add('stars', 'aura', 'Звёздная орбита', 'Star orbit', Array.from({ length: 6 }, (_, i) => part('world', [ty(9), rz(0.32 * (i % 2 ? 1 : -1)), spin(1, i % 2 ? 1.1 : -0.9, i * Math.PI / 3), tx(12), ry(Math.PI / 2), spin(2, 1.4, i)], art(STAR, { a: '#ffd24a', b: '#fff2b0' }, 0.5, [-1.75, -1.5, -0.25], 1))));
 }
 
+// ================= ДОБАВЛЕНО В 1.6.0 =================
+{
+  // Спина
+  const flame = wingShape(20, 26, 0.8, 1, (x, y) => {
+    const t = x < 7 ? 8 - x * 1.15 : (x - 7) * 0.3;
+    const b = 14 + 9 * Math.sin(Math.PI * (x + 3) / 23) - (x % 4) * 1.8;
+    if (y < t || y > b) return null;
+    const k = (y - t) / (b - t);
+    return noise(k < 0.22 ? '#fff0a0' : k < 0.48 ? '#ffc23d' : k < 0.75 ? '#ff7a1f' : '#e0341c', 0.05);
+  }).map((b) => [...b.slice(0, 8), 1]);
+  add('phoenix-wings', 'back', 'Крылья феникса', 'Phoenix wings', wings(flame, { speed: 3, flap: 0.28 }));
+  const lobe = (x, y, cx, cy, a, b) => ((x - cx) / a) ** 2 + ((y - cy) / b) ** 2;
+  const fairy = wingShape(16, 24, 0.75, 1, (x, y) => {
+    const v = Math.min(lobe(x, y, 8, 7, 8, 7.2), lobe(x, y, 5, 17.5, 5.4, 6));
+    return v > 1 ? null : v > 0.72 ? '#ffffff' : (x + y) % 5 === 0 ? '#ffd9f5' : noise(y < 12 ? '#9fe8ff' : '#c8b6ff', 0.04);
+  }).map((b) => [...b.slice(0, 8), 1]);
+  add('fairy-wings', 'back', 'Крылья феи', 'Fairy wings', wings(fairy, { open: 0.4, flap: 0.5, speed: 9 }));
+  const GTR = ['...kk...', '...kk...', '...nn...', '...nn...', '...nn...', '...nn...', '...nn...', '.rrnnrr.', 'rrrnnrrr', 'rrrddrrr', '.rrddrr.', 'rrrrrrrr', 'rrryyrrr', 'rrrrrrrr', '.rrrrrr.'];
+  add('guitar', 'back', 'Гитара', 'Guitar', [part('body', [...at(0, 4.5, 2.2), rz(0.6)], voxels(8, 15, 2, 1, [-4, -8, 0], (x, y, z) => ({ k: '#2a1c14', n: z ? '#6b4326' : null, r: noise(z ? '#c8452f' : '#9c3222'), d: '#1c1210', y: '#f0c04a' }[GTR[y][x]] || null)))]);
+  add('knight-shield', 'back', 'Рыцарский щит', 'Knight shield', [part('body', [], voxels(10, 13, 2, 1, [-5, -0.5, 2.1], (x, y, z) => {
+    const w = y < 7 ? 5 : 5 - (y - 6) * 0.72;
+    const d = Math.abs(x - 4.5);
+    if (d > w) return null;
+    if (!z) return '#5b3a22';
+    if (d > w - 1 || y === 0) return noise('#c9ccd8');
+    return d < 1 || (y > 3 && y < 6) ? '#f0c04a' : noise('#7440dd');
+  }))]);
+
+  // Голова
+  add('top-hat', 'head', 'Цилиндр', 'Top hat', [part('head', [rz(0.06)], voxels(12, 1, 12, 1, [-6, -9, -6], (x, _y, z) => (Math.hypot(x - 5.5, z - 5.5) < 6.1 ? noise('#23202d') : null)), voxels(8, 7, 8, 0.95, [-3.8, -15.6, -3.8], (x, y, z) => ((x % 7 === 0 && z % 7 === 0) ? null : y >= 5 ? '#8b4dff' : noise('#282533'))))]);
+  add('propeller-cap', 'head', 'Кепка с пропеллером', 'Propeller cap', [
+    part('head', [], voxels(9, 3, 9, 1, [-4.5, -10.6, -4.5], (x, y, z) => (y === 0 && (x % 8 === 0 || z % 8 === 0) ? null : noise((x < 4.5) === (z < 4.5) ? '#e8413c' : '#3c7be8', 0.04))), box(-3, -8.6, -7.2, 6, 0.8, 3, '#f5c832'), box(-0.4, -12.6, -0.4, 0.8, 2, 0.8, '#d8dae6')),
+    part('head', [ty(-12.9), spin(1, 14)], box(-5, 0, -0.7, 10, 0.4, 1.4, '#f5c832'), box(-0.8, -0.3, -0.8, 1.6, 0.9, 1.6, '#e8413c'))]);
+  const petals = ['#ff7eb6', '#fff1f7', '#ffd24a', '#a98bff', '#ff9a5c', '#7fd6ff'];
+  add('flower-crown', 'head', 'Венок из цветов', 'Flower crown', [part('head', [], voxels(10, 1, 10, 0.94, [-4.7, -8.2, -4.7], (x, _y, z) => (x % 9 === 0 || z % 9 === 0 ? noise('#4f8f38', 0.12) : null)), ...Array.from({ length: 12 }, (_, i) => {
+    const a = i * Math.PI / 6; const m = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
+    const x = Math.cos(a) / m * 4.7; const z = Math.sin(a) / m * 4.7; const c = petals[i % 6];
+    return [box(x - 1.1, -8.9, z - 0.4, 2.2, 0.9, 0.8, c), box(x - 0.4, -8.9, z - 1.1, 0.8, 0.9, 2.2, c), box(x - 0.45, -9.2, z - 0.45, 0.9, 0.5, 0.9, '#ffe27a')];
+  }).flat())]);
+  add('antlers', 'head', 'Оленьи рога', 'Deer antlers', [1, -1].map((m) => part('head', [sx(m), rz(0.12)], box(2, -11, -0.6, 1.2, 3.2, 1.2, '#7a5233'), box(2.4, -14, -0.6, 1.1, 3.2, 1.1, '#8a6040'), box(3.2, -12.4, -0.5, 3, 1, 1, '#8a6040'), box(5.3, -14.8, -0.5, 1, 2.8, 1, '#9b714e'), box(2.9, -16.6, -0.5, 1, 2.8, 1, '#9b714e'), box(0.9, -14.4, -0.5, 1.7, 0.9, 0.9, '#9b714e'))).concat([part('head', [sc(1, 0.07, 3)], box(-0.8, -3.6, -5.3, 1.6, 1.5, 1.4, '#ff3b30', 1))]));
+  add('sunglasses', 'head', 'Крутые очки', 'Cool sunglasses', [part('head', [], box(-4.3, -5.3, -4.6, 8.6, 0.7, 0.6, '#15141c'), box(-3.7, -4.8, -4.6, 3.1, 1.9, 0.6, '#1e1c2a'), box(0.6, -4.8, -4.6, 3.1, 1.9, 0.6, '#1e1c2a'), box(-3.3, -4.6, -4.7, 1, 0.5, 0.1, '#b78bff', 1), box(1, -4.6, -4.7, 1, 0.5, 0.1, '#b78bff', 1), box(-4.5, -5.2, -4.4, 0.4, 0.7, 5.4, '#15141c'), box(4.1, -5.2, -4.4, 0.4, 0.7, 5.4, '#15141c'))]);
+  add('viking-helmet', 'head', 'Шлем викинга', 'Viking helmet', [part('head', [], voxels(10, 5, 10, 0.92, [-4.6, -10.4, -4.6], (x, y, z) => {
+    const e = (x % 9 === 0) + (z % 9 === 0);
+    if (y === 0 && e) return null;
+    return y === 4 ? noise('#c9973a') : x === 4 || x === 5 ? '#d9b04a' : noise('#9a9fb0');
+  }), box(-0.7, -6.2, -5, 1.4, 2.6, 0.6, '#c9973a')), ...[1, -1].map((m) => part('head', [sx(m)], box(4.4, -9.4, -1.3, 2.4, 2.4, 2.4, '#efe6d0'), box(6.2, -11.4, -1.1, 1.9, 3, 2, '#e2d6b8'), box(6.6, -13.6, -0.8, 1.3, 2.6, 1.4, '#cfc09c')))]);
+
+  // Спутники
+  const gh = [...orbit(1, 0, 11.5, 0, 0.55, 2), ry(Math.PI, 0.25, 1.2)];
+  add('ghost', 'pet', 'Привидение', 'Friendly ghost', [part('world', gh, voxels(7, 9, 6, 0.7, [-2.45, -3.2, -2.1], (x, y, z) => {
+    if (y === 0 && (x % 6 === 0 || z % 5 === 0)) return null;
+    if (y === 8 && (x + z) % 2) return null;
+    if (z === 0 && (x === 2 || x === 4) && (y === 3 || y === 4)) return '#2b2540';
+    if (z === 0 && x === 3 && y === 6) return '#5b5278';
+    return z === 0 && y === 5 && (x === 1 || x === 5) ? '#ffc4dc' : noise('#eef1ff', 0.03);
+  }).map((b) => [...b.slice(0, 8), 1])), ...[1, -1].map((m) => part('world', [...gh, sx(m), ...at(2.4, 0, -0.4), rz(-0.3, 0.35, 3)], box(0, -0.6, -0.6, 2, 1.2, 1.2, '#dfe4fb', 1)))]);
+  const CR = ['........', '.kk..kk.', '.kk..kk.', '...kk...', '..kkkk..', '..kkkk..', '..k..k..', '........'];
+  const cr = [...orbit(1, 0, 11.5, 6, 0.65, 1), ry(Math.PI)];
+  const grn = () => noise(rnd() < 0.3 ? '#4d9e3f' : '#66c053', 0.08);
+  add('mini-creeper', 'pet', 'Мини-крипер', 'Mini creeper', [part('world', cr, voxels(8, 8, 8, 0.55, [-2.2, -5.4, -2.2], (x, y, z) => (z === 0 && CR[y][x] === 'k' ? '#14210f' : grn())), voxels(4, 6, 3, 0.55, [-1.1, -1, -0.8], grn)),
+    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z], i) => part('world', [...cr, ...at(x * 0.65, 2.3, z * 0.95), rx(0, 0.35, 5, i % 3 ? Math.PI : 0)], box(-0.55, 0, -0.6, 1.1, 1.6, 1.2, '#4d9e3f')))]);
+  const uf = [...orbit(1, 0, 13, -7, 0.6, 1.4), rz(0, 0.16, 2.1), spin(1, 1.6)];
+  add('ufo', 'pet', 'Летающая тарелка', 'Flying saucer', [part('world', uf, voxels(13, 3, 13, 0.62, [-4.03, -0.6, -4.03], (x, y, z) => {
+    const d = Math.hypot(x - 6, z - 6);
+    return d > (y === 1 ? 6.3 : 4.4) ? null : noise(y === 1 ? '#b9bfd6' : '#8d93ad', 0.04);
+  }), voxels(6, 4, 6, 0.62, [-1.86, -3, -1.86], (x, y, z) => (Math.hypot(x - 2.5, z - 2.5, (3 - y) * 0.8) > 3.1 ? null : '#8df0e0')).map((b) => [...b.slice(0, 8), 1]),
+    ...Array.from({ length: 8 }, (_, i) => box(Math.cos(i * Math.PI / 4) * 3.5 - 0.35, 0.9, Math.sin(i * Math.PI / 4) * 3.5 - 0.35, 0.7, 0.5, 0.7, i % 2 ? '#ffd24a' : '#ff5d8f', 1)))]);
+  const bk = [...orbit(1, 0, 11, 1, 0.5, 1.6), ry(-Math.PI / 2), rx(-0.5)];
+  add('magic-book', 'pet', 'Волшебная книга', 'Magic book', [part('world', bk, box(-0.4, -2.6, 0, 0.8, 5.2, 0.7, '#4a2a9c')),
+    ...[1, -1].map((m) => part('world', [...bk, sx(m), rz(0), ry(0.28, 0.22, 2.4)], box(0.2, -2.6, 0.1, 3.8, 5.2, 0.5, '#5b36b8'), box(0.2, -2.3, -0.5, 3.4, 4.6, 0.6, '#f4ecd6'), ...[0, 1, 2, 3].map((i) => box(0.7, -1.6 + i, -0.6, 2.3 - (i % 2) * 0.6, 0.35, 0.1, '#9a5cff', 1)))),
+    ...[0, 1, 2].map((i) => part('world', [...bk, tz(-1.8, 0.7, 2, i * 2), ty(-1 + i, 0.9, 1.5, i * 1.7), tx((i - 1) * 1.8), spin(2, 1.2, i)], box(-0.35, -0.35, -0.35, 0.7, 0.7, 0.7, '#d9bcff', 1)))]);
+  const rk = [ty(0, 3, 1.1), spin(1, 1.3), tx(12), rx(-Math.PI / 2 - 0.1, 0.12, 1.1, 1.57)];
+  add('rocket', 'pet', 'Ракета', 'Tiny rocket', [part('world', rk, voxels(4, 8, 4, 0.75, [-1.5, -3, -1.5], (x, y, z) => ((x % 3 === 0 && z % 3 === 0) ? null : y === 3 && z === 0 ? '#7fd6ff' : y > 6 ? '#d94545' : noise('#eceef6', 0.03))), box(-1.1, -4, -1.1, 2.2, 1.1, 2.2, '#e8413c'), box(-0.6, -5, -0.6, 1.2, 1.1, 1.2, '#d13630'), box(-2.6, 1.3, -0.3, 1.2, 2.2, 0.6, '#e8413c'), box(1.4, 1.3, -0.3, 1.2, 2.2, 0.6, '#e8413c'), box(-0.3, 1.3, -2.6, 0.6, 2.2, 1.2, '#e8413c'), box(-0.3, 1.3, 1.4, 0.6, 2.2, 1.2, '#e8413c')),
+    part('world', [...rk, ty(3), sy(1, 0.35, 21)], box(-0.9, 0, -0.9, 1.8, 2.4, 1.8, '#ff8a1f', 1), box(-0.5, 0.2, -0.5, 1, 3.8, 1, '#fff1a8', 1))]);
+  const ct = [...orbit(1, 0, 11.5, 4, 0.6, 1.1), ry(Math.PI)];
+  const fur = () => noise(rnd() < 0.25 ? '#d98232' : '#f09a45', 0.05);
+  add('cat', 'pet', 'Летающий котик', 'Flying kitty', [part('world', ct, voxels(6, 5, 5, 0.65, [-1.95, -3.6, -3.6], (x, y, z) => (z === 0 && y === 2 && (x === 1 || x === 4) ? '#2f7d3f' : z === 0 && y === 3 && (x === 2 || x === 3) ? '#ff9ab5' : z === 0 && y === 4 ? '#fff3e2' : fur())), box(-1.9, -4.7, -2.8, 1.1, 1.2, 0.7, '#d98232'), box(0.8, -4.7, -2.8, 1.1, 1.2, 0.7, '#d98232'), voxels(4, 4, 7, 0.65, [-1.3, -1.6, -1], (_x, y) => (y === 3 ? '#fff3e2' : fur()))),
+    ...[[-1, -0.4], [1, -0.4], [-1, 2.6], [1, 2.6]].map(([x, z], i) => part('world', [...ct, ...at(x * 0.8, 0.9, z), rx(0, 0.6, 5, i % 3 ? Math.PI : 0)], box(-0.45, 0, -0.45, 0.9, 1.9, 0.9, i % 2 ? '#f09a45' : '#fff3e2'))),
+    part('world', [...ct, ...at(0, -1.2, 3.4), rx(0.7, 0.2, 3), ry(0, 0.5, 2.5)], box(-0.4, -0.4, 0, 0.8, 0.8, 3.6, '#d98232'), box(-0.4, -0.4, 3.4, 0.8, 0.8, 1, '#fff3e2'))]);
+
+  // Аура
+  add('fireflies', 'aura', 'Светлячки', 'Fireflies', Array.from({ length: 12 }, (_, i) => part('world', [ty(4 + (i * 7 % 19) - 4, 3, 0.8 + (i % 3) * 0.25, i * 1.9), spin(1, (i % 2 ? 1 : -1) * (0.3 + (i % 4) * 0.12), i * 2.4), tx(8 + (i % 4) * 1.9, 1.5, 1.3, i), sc(0.7, 0.4, 3 + (i % 3), i)], box(-0.45, -0.45, -0.45, 0.9, 0.9, 0.9, i % 3 ? '#e6ff7a' : '#fff6b0', 1))));
+  const N1 = ['...aa', '...aa', '...a.', '...a.', '.aaa.', 'aaaa.', '.aa..']; const N2 = ['.aaaaaa', '.a....a', '.a....a', '.a....a', 'aa...aa', 'aa...aa'];
+  add('music-notes', 'aura', 'Музыка', 'Music notes', Array.from({ length: 6 }, (_, i) => part('world', [ty(6 + (i % 3) * 4, 3.4, 1.3, i * 1.3), spin(1, 0.6, i * Math.PI / 3), tx(10.5 + (i % 2) * 1.8), ry(Math.PI / 2, 0.4, 1.7, i), rz(0, 0.25, 2.6, i)], art(i % 2 ? N1 : N2, { a: ['#6fe0ff', '#ff7eb6', '#ffd24a', '#a98bff', '#7fe08a', '#ff9a5c'][i] }, 0.55, [-1.6, -1.8, -0.3], 1))));
+  add('bubbles', 'aura', 'Пузыри', 'Bubbles', Array.from({ length: 9 }, (_, i) => part('world', [ty(8 + (i * 5 % 15) - 5, 3.5, 0.7, i * 2.1), spin(1, 0.28 + (i % 3) * 0.1, i * 0.7), tx(8.5 + (i % 3) * 2), sc(0.55 + (i % 3) * 0.22, 0.05, 3, i)], voxels(6, 6, 6, 0.5, [-1.5, -1.5, -1.5], (x, y, z) => {
+    const e = [x, y, z].filter((v) => v === 0 || v === 5).length;
+    return e === 2 ? (x + y < 4 ? '#ffffff' : '#9fdcff') : null;
+  }).map((b) => [...b.slice(0, 8), 1]))));
+  const planet = (r, y, rate, ph, size, c, extra = []) => part('world', [ty(y), rz(0.18), spin(1, rate, ph), tx(r), spin(1, 1.2)], voxels(size, size, size, 0.6, [-size * 0.3, -size * 0.3, -size * 0.3], (x, yy, z) => (Math.hypot(x - (size - 1) / 2, yy - (size - 1) / 2, z - (size - 1) / 2) > size / 2 ? null : noise(c[yy % c.length], 0.05))), ...extra);
+  add('planets', 'aura', 'Солнечная система', 'Solar system', [planet(8.5, 8, 1.3, 0, 3, ['#b9a18a']), planet(10.5, 8, 0.95, 2, 4, ['#3c7be8', '#4fa04a', '#3c7be8']), planet(12.8, 8, 0.7, 4, 4, ['#d1603a', '#b84e2c']), planet(15.6, 8, 0.45, 1, 6, ['#d9a86c', '#f0d4a4', '#c98a54']), planet(18.6, 8, 0.32, 3.4, 5, ['#e8cf94', '#d9b974'], [ring(13, 5.6, 0.55, 0, '#cbb48a')])]);
+  const LEAF = ['..a..', '.aba.', 'aabaa', '.aba.', '..b..']; const LC = [['#e0662a', '#a8431a'], ['#f0a832', '#b87318'], ['#c9402c', '#8c2618'], ['#8fae3c', '#5f7a24']];
+  add('autumn-leaves', 'aura', 'Осенние листья', 'Autumn leaves', Array.from({ length: 10 }, (_, i) => part('world', [ty(6 + (i * 7 % 17) - 4, 3.2, 0.8, i * 1.6), spin(1, 0.5 + (i % 3) * 0.1, i * 0.63), tx(9 + (i % 4) * 1.4), rx(0.3, 0.9, 1.4, i), spin(2, 0.7, i)], art(LEAF, { a: LC[i % 4][0], b: LC[i % 4][1] }, 0.5, [-1.25, -1.25, -0.2]))));
+  const BW = ['.aa..', 'aaaa.', 'abaab', '.aaaa', '.aa..'];
+  add('butterflies', 'aura', 'Бабочки', 'Butterflies', Array.from({ length: 5 }, (_, i) => {
+    const o = [ty(6 + (i % 3) * 5, 2.6, 1.1, i * 1.8), spin(1, 0.55 + (i % 2) * 0.15, i * Math.PI * 0.4), tx(10 + (i % 2) * 2), rx(Math.PI / 2 - 0.5)];
+    const c = [['#ff8a3c', '#2b1c1c'], ['#6fc3ff', '#1d2b52'], ['#ff7eb6', '#5b1d3c'], ['#ffd24a', '#5b4210'], ['#b98cff', '#2f1d5b']][i];
+    return [part('world', o, box(-0.2, -1.2, -0.2, 0.4, 2.4, 0.4, c[1])), ...[1, -1].map((m) => part('world', [...o, sx(m), ry(-0.5, 0.75, 13, i)], art(BW, { a: c[0], b: c[1] }, 0.5, [0.1, -1.25, 0])))];
+  }).flat());
+}
+
 // ================= ФИГУРКА ДЛЯ ПРЕВЬЮ =================
 const FACE = ['hhhhhhhh', 'hhhhhhhh', 'hssssssh', 'ssssssss', 'swessews', 'sssnnsss', 'ssmmmmss', 'ssmmmmss'];
 const P = { h: '#4a2e18', s: '#dc9270', w: '#ffffff', e: '#5a3fa0', n: '#bd6b4e', m: '#7a4530' };

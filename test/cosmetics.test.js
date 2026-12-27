@@ -26,17 +26,25 @@ test('каталог мода совпадает со списком лаунч�
 
 test('выбор записывается для мода, а без Fabric мод убирается', async () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'versus-cos-'));
-  await C.writeConfig(d, { enabled: true, items: { back: 'angel-wings', head: 'mini-chests', pet: null } });
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(d, 'config/versuslauncher-cosmetics.json'))), { enabled: true, items: ['angel-wings'] });
+  await C.writeConfig(d, { enabled: true, items: { back: ['angel-wings'], head: ['mini-chests'], pet: ['chess-knight', 'mini-chests', 'bee'] }, hues: { bee: 120 }, speed: 2 });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(d, 'config/versuslauncher-cosmetics.json'))), { enabled: true, items: ['angel-wings', 'chess-knight', 'mini-chests', 'bee'], hues: { bee: 120 }, speed: 2 });
   fs.writeFileSync(path.join(d, C.JAR), 'old');
-  assert.equal(await C.sync(d, d, '1.21.11', 'forge', { enabled: true, items: { back: 'angel-wings' } }), false);
+  assert.equal(await C.sync(d, d, '1.21.11', 'forge', { enabled: true, items: { back: ['angel-wings'] } }), false);
   assert.ok(!fs.existsSync(path.join(d, C.JAR)));
 });
 
 test('настройки косметики проверяются', () => {
   const c = new Config(fs.mkdtempSync(path.join(os.tmpdir(), 'versus-cos-')), 'en');
   assert.equal(c.data.lang, 'en');
-  c.patch({ cosmetics: { enabled: false, items: { pet: 'chess-knight', back: null } } });
-  assert.throws(() => c.patch({ cosmetics: { enabled: true, items: { back: 'crown' } } }));
+  const base = { enabled: true, items: {}, hues: {}, speed: 1, outfits: [] };
+  c.patch({ cosmetics: { ...base, items: { pet: ['chess-knight', 'mini-chests'] }, hues: { 'chess-knight': 200 }, outfits: [{ name: 'Мой', items: { head: ['crown'] }, hues: {} }] } });
+  for (const bad of [{ items: { back: ['crown'] } }, { items: { back: 'angel-wings' } }, { items: { pet: ['bee', 'bee'] } }, { hues: { bee: 500 } }, { speed: 9 }, { outfits: [{ name: '', items: {}, hues: {} }] }]) assert.throws(() => c.patch({ cosmetics: { ...base, ...bad } }));
   assert.throws(() => c.patch({ lang: 'de' }));
+});
+
+test('выбор из прошлых версий лаунчера сохраняется', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'versus-cos-'));
+  fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify({ cosmetics: { enabled: false, items: { back: 'angel-wings', pet: null } } }));
+  const { cosmetics } = new Config(d).data;
+  assert.deepEqual(cosmetics, { enabled: false, items: { back: ['angel-wings'], pet: [] }, hues: {}, speed: 1, outfits: [] });
 });

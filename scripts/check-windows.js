@@ -43,11 +43,11 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
   await step('косметика', async () => {
     await p.click('[data-page=cosmetics]'); await wait(700);
     await p.click('[data-id=angel-wings]'); await wait(300);
-    await p.click('.wardrobe .tabs >> text=Спутники'); await wait(400);
-    await p.click('[data-id=chess-knight]'); await wait(1200);
+    await p.click('[data-slot=pet]'); await wait(400);
+    await p.click('[data-id=chess-knight]'); await wait(200); await p.click('[data-id=mini-chests]'); await wait(1200);
     await p.screenshot({ path: path.join(out, '1-cosmetics.png') });
     const c = await config();
-    must(c.loader === 'fabric' && c.cosmetics.items.pet === 'chess-knight', 'выбор не сохранился');
+    must(c.loader === 'fabric' && c.cosmetics.items.pet.length === 2, 'выбор не сохранился');
   });
   await step('поиск и установка мода', async () => {
     await p.click('[data-page=home]'); await wait(400);
@@ -134,6 +134,20 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
     await p.click('#play'); await p.click('#modal button:text-is("Закрыть игру")');
     await p.waitForSelector('.play:not(.run)');
     await wait(500); must(!(await p.getAttribute('#modal', 'class')).includes('on'), 'показана ошибка');
+  });
+  await step('галерея и копия мира', async () => {
+    const id = (await config()).profileId;
+    const dir = path.join(root, 'instances', id);
+    for (const d of ['screenshots', 'saves/Мой мир']) fs.mkdirSync(path.join(dir, d), { recursive: true });
+    fs.copyFileSync(path.join(out, '3-minecraft.png'), path.join(dir, 'screenshots', 'снимок 1.png'));
+    fs.writeFileSync(path.join(dir, 'saves/Мой мир/level.dat'), 'мир');
+    await p.click('[data-page=gallery]'); await p.waitForSelector('.pic img[src]'); await wait(800);
+    await p.screenshot({ path: path.join(out, '7-gallery.png') });
+    await p.click('#gallery .tabs >> text=Миры'); await p.click('button:text-is("Сделать копию")'); await p.waitForSelector('text=копий: 1');
+    await p.click('.world button:text-is("Восстановить")'); await wait(400); await p.click('#modal .mod button'); await wait(1000);
+    must(fs.readFileSync(path.join(dir, 'saves/Мой мир (1)/level.dat'), 'utf8') === 'мир', 'мир не восстановился');
+    must((await config()).playtime.main > 5, 'время в игре не посчиталось');
+    return `в игре ${(await config()).playtime.main} с`;
   });
   await step('запуск сборки', async () => {
     await p.click('[data-page=builds]'); await wait(500);
