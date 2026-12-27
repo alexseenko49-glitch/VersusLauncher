@@ -146,7 +146,8 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
     must(/sodium/i.test(read()), 'мод сборки не загрузился');
     desktop('6-build-game.png');
     await p.click('.glass'); await p.click('#modal button:text-is("Закрыть игру")');
-    await p.waitForSelector('.play:not(.run)');
+    await p.waitForSelector('.glass >> text="Играть"');
+    await wait(500); must(!(await p.getAttribute('#modal', 'class')).includes('on'), 'показана ошибка');
     return 'игра идёт с модами сборки';
   });
   console.log(errors.length ? `Ошибки интерфейса: ${errors.join('; ')}` : 'Ошибок интерфейса нет');
