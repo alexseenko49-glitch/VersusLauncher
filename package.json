@@ -1,0 +1,67 @@
+{
+  "name": "versuslauncher",
+  "productName": "VersusLauncher",
+  "version": "1.2.0",
+  "description": "VersusLauncher — быстрый и удобный лаунчер для Minecraft: Java Edition",
+  "author": "VersusLauncher",
+  "private": true,
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "adm-zip": "^0.6.1"
+  },
+  "build": {
+    "appId": "ru.versuslauncher.app",
+    "productName": "VersusLauncher",
+    "electronLanguages": [
+      "ru",
+      "en-US"
+    ],
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerLanguages": [
+        "ru_RU",
+        "en_US"
+      ],
+      "artifactName": "VersusLauncher-Setup-${version}.${ext}",
+      "shortcutName": "VersusLauncher"
+    },
+    "portable": {
+      "artifactName": "VersusLauncher-Portable-${version}.${ext}"
+    }
+  }
+}

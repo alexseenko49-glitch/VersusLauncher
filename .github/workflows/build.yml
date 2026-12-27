@@ -1,0 +1,48 @@
+name: Сборка VersusLauncher
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+      - name: Собрать .exe
+        run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Запустить собранный лаунчер и снять экран
+        shell: pwsh
+        run: |
+          $env:VERSUS_SHOT = "$PWD\dist\screenshot.png"
+          $p = Start-Process "dist\win-unpacked\VersusLauncher.exe" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Лаунчер не ответил" }
+          if (-not (Test-Path $env:VERSUS_SHOT)) { throw "Интерфейс не открылся" }
+
+      - name: Запустить Minecraft через ядро лаунчера
+        run: node scripts/smoke-game.js 1.20.4 fabric
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VersusLauncher-Windows
+          path: dist/VersusLauncher-*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: dist/screenshot.png
