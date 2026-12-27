@@ -51,17 +51,18 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
   });
   await step('поиск и установка мода', async () => {
     await p.click('[data-page=home]'); await wait(400);
-    await p.click('#modsBtn');
-    await p.click('button:text-is("Найти на Modrinth")');
-    await p.fill('#modal input', 'modmenu');
-    await p.click('.mod:has(b:text-is("Mod Menu")) button');
-    await p.waitForSelector('.mod button:text-is("Готово")', { timeout: 60000 });
-    await p.click('button:text-is("Мои моды")'); await wait(400);
-    const list = await p.$$eval('.mod b', (x) => x.map((y) => y.textContent).join(', '));
-    await p.click('.foot button:text-is("Готово")');
+    await p.click('#modsBtn'); await p.waitForSelector('.mcard'); await wait(1500);
+    await p.screenshot({ path: path.join(out, '4-mods.png') });
+    await p.fill('#mods input', 'modmenu');
+    await p.click('.mcard:has(b:text-is("Mod Menu")) .btn');
+    await p.waitForSelector('.mcard:has(b:text-is("Mod Menu")) .btn.done', { timeout: 60000 });
+    await p.click('#mods .tabs button:has-text("Мои моды")'); await p.waitForSelector('.mine .mod');
+    const list = await p.$$eval('.mine .mod b', (x) => x.map((y) => y.textContent).join(', '));
+    must(/Fabric API/.test(list) && /Mod Menu/.test(list), list);
     return list;
   });
   await step('новости', async () => {
+    await p.click('[data-page=home]'); await wait(300);
     await p.click('#allNews'); await p.waitForSelector('.ncard'); await wait(1500);
     await p.screenshot({ path: path.join(out, '2-news.png') });
     return `${(await p.$$('.ncard')).length} шт.`;

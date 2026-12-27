@@ -32,11 +32,12 @@
     <i class="nav-pill"></i>
     <button data-page="home"><svg><use href="#i-home"/></svg>Главная</button>
     <button data-page="profiles"><svg><use href="#i-cube"/></svg>Профили</button>
+    <button data-page="mods"><svg><use href="#i-puzzle"/></svg>Моды</button>
     <button data-page="cosmetics"><svg><use href="#i-wings"/></svg>Косметика</button>
     <button data-page="settings"><svg><use href="#i-gear"/></svg>Настройки</button>
     <button data-page="about"><svg><use href="#i-info"/></svg>О<i class="gap"></i> лаунчере</button>
   </nav>
-  <button class="ver" id="verBox"><svg><use href="#i-bolt"/></svg><span>Версия лаунчера:<br><em id="appVersion">1.3.0</em></span></button>
+  <button class="ver" id="verBox"><svg><use href="#i-bolt"/></svg><span>Версия лаунчера:<br><em id="appVersion">1.4.0</em></span></button>
 </aside>
 
 <header class="titlebar">
@@ -98,7 +99,7 @@
         <label class="chk o" style="--l:617;--t:372"><input type="checkbox" id="cFabric"><i><svg><use href="#i-check"/></svg></i>Включить Fabric</label>
         <button class="q" data-help="fabric" style="--l:830;--t:372">?</button>
         <label class="chk o" style="--l:617;--t:418"><input type="checkbox" id="cMods"><i><svg><use href="#i-check"/></svg></i>Установить моды</label>
-        <button class="mini fold" id="modsBtn" style="--l:878;--t:411;--w:42;--h:39" aria-label="Управление модами"><svg><use href="#i-folder"/></svg></button>
+        <button class="mini fold" id="modsBtn" style="--l:878;--t:411;--w:42;--h:39" aria-label="Каталог модов"><svg><use href="#i-folder"/></svg></button>
         <label class="chk o" style="--l:617;--t:464"><input type="checkbox" id="cOptifine"><i><svg><use href="#i-check"/></svg></i>Использовать OptiFine</label>
         <button class="q" data-help="optifine" style="--l:878;--t:464">?</button>
       </div>
@@ -111,6 +112,7 @@
     </div>
   </section>
   <section class="page sub" id="profiles"></section>
+  <section class="page" id="mods"></section>
   <section class="page" id="cosmetics"></section>
   <section class="page sub" id="settings"></section>
   <section class="page sub" id="about"></section>
@@ -127,5 +129,6 @@
 <script src="preview.js"></script>
 <script src="app.js"></script>
 <script src="cosmetics.js"></script>
+<script src="mods.js"></script>
 </body>
 </html>

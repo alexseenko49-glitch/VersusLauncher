@@ -42,10 +42,10 @@ test('моды: переключение, удаление и защита от 
   const d = tmp();
   fs.writeFileSync(path.join(d, 'a.jar'), 'x');
   await mods.toggle(d, 'a.jar');
-  assert.deepEqual(await mods.list(d), [{ file: 'a.jar.disabled', name: 'a', enabled: false }]);
+  assert.deepEqual(await mods.list(d), [{ file: 'a.jar.disabled', name: 'a', enabled: false, id: null, icon: null }]);
   await mods.toggle(d, 'a.jar.disabled');
   assert.equal((await mods.list(d))[0].enabled, true);
-  assert.throws(() => mods.remove(d, '../b.jar'));
+  await assert.rejects(() => mods.remove(d, '../b.jar'));
   await mods.remove(d, 'a.jar');
   assert.equal((await mods.list(d)).length, 0);
 });
@@ -71,4 +71,34 @@ test('повреждённые настройки не теряются', () => 
   fs.writeFileSync(path.join(d, 'config.json'), '{oops');
   assert.equal(new Config(d).data.memory, 4);
   assert.ok(fs.existsSync(path.join(d, 'config.json.broken')));
+});
+
+test('каталог: зависимости не дублируются, обновление заменяет старый файл', async () => {
+  const net = require('../src/core/net');
+  const crypto = require('crypto');
+  const d = tmp();
+  const jar = (s) => ({ body: s, sha1: crypto.createHash('sha1').update(s).digest('hex') });
+  let apiVersion = '1';
+  const projects = { AAA: { title: 'Mod A', deps: ['LIB'] }, BBB: { title: 'Mod B', deps: ['LIB'] }, LIB: { title: 'Lib', deps: [] } };
+  net.setFetch(async (url) => {
+    const u = String(url);
+    const id = u.match(/(AAA|BBB|LIB)/)[1];
+    const v = id === 'LIB' ? apiVersion : u.includes('cdn') ? u.match(/-(\d)\.jar/)[1] : apiVersion;
+    if (u.includes('cdn')) return new Response(jar(u).body);
+    if (u.includes('/version?')) {
+      const file = `https://cdn/${id}-${v}.jar`;
+      return Response.json([{ version_type: 'release', dependencies: projects[id].deps.map((p) => ({ project_id: p, dependency_type: 'required' })), files: [{ primary: true, url: file, filename: `${id}-${v}.jar`, size: file.length, hashes: { sha1: jar(file).sha1 } }] }]);
+    }
+    return Response.json({ id, title: projects[id].title, icon_url: null });
+  });
+  try {
+    assert.deepEqual(await mods.install(d, 'AAA', '1.20.4', 'fabric'), ['Lib', 'Mod A']);
+    apiVersion = '2';
+    assert.deepEqual(await mods.install(d, 'BBB', '1.20.4', 'fabric'), ['Mod B']); // Lib уже стоит
+    await mods.toggle(d, 'AAA-1.jar');
+    assert.deepEqual(await mods.install(d, 'AAA', '1.20.4', 'fabric'), ['Mod A']);
+    assert.deepEqual((await mods.list(d)).map((m) => [m.name, m.file, m.id]), [['Lib', 'LIB-1.jar', 'LIB'], ['Mod A', 'AAA-2.jar', 'AAA'], ['Mod B', 'BBB-2.jar', 'BBB']]);
+    await mods.remove(d, 'LIB-1.jar');
+    assert.equal((await mods.list(d)).length, 2);
+  } finally { net.setFetch((...a) => globalThis.fetch(...a)); }
 });

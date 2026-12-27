@@ -63,8 +63,8 @@ function face(node, p) {
 }
 
 // ---------- страницы ----------
-const NAV = ['home', 'profiles', 'cosmetics', 'settings', 'about'];
-const pages = { home() {}, profiles: renderProfiles, cosmetics: () => window.renderCosmetics(), settings: renderSettings, about: renderAbout, news: renderNews };
+const NAV = ['home', 'profiles', 'mods', 'cosmetics', 'settings', 'about'];
+const pages = { home() {}, profiles: renderProfiles, cosmetics: () => window.renderCosmetics(), mods: () => window.renderMods(), settings: renderSettings, about: renderAbout, news: renderNews };
 let page = 'home';
 function go(name) {
   page = name;
@@ -75,7 +75,7 @@ function go(name) {
   $$('#nav button').forEach((b, n) => b.classList.toggle('on', n === i));
   const pill = $('.nav-pill');
   pill.style.opacity = i < 0 ? 0 : 1;
-  if (i >= 0) pill.style.transform = `translateY(${[0, 65, 129, 193, 257][i]}px)`;
+  if (i >= 0) pill.style.transform = `translateY(${[0, 65, 129, 193, 257, 321][i]}px)`;
 }
 
 // ---------- выпадающие списки ----------
@@ -200,7 +200,7 @@ const loaderBox = (name) => guard(async (e) => {
 async function modsBox(e) {
   if (!e.target.checked) return set({ mods: false });
   await enableMods();
-  openMods();
+  go('mods');
 }
 async function enableMods() {
   const patch = { mods: true };
@@ -364,76 +364,6 @@ function editProfile(p) {
   name.focus();
 }
 
-function openMods() {
-  const loaderName = cfg.loader === 'forge' ? 'Forge' : 'Fabric';
-  const pane = el('div');
-  // Состояние установки живёт дольше карточек: список перерисовывается при каждом поиске.
-  const installs = new Map();
-  const tabs = el('div', { class: 'tabs' });
-  const show = (i) => { $$('button', tabs).forEach((b, n) => b.classList.toggle('on', n === i)); (i ? find : mine)(); };
-  tabs.append(el('button', { onclick: () => show(0) }, 'Мои моды'), el('button', { onclick: () => show(1) }, 'Найти на Modrinth'));
-
-  function draw(list) {
-    pane.replaceChildren(...(list.length ? list.map((m) => el('div', { class: 'mod' },
-      el('div', {}, el('b', {}, m.name), el('small', {}, m.enabled ? 'Включён' : 'Выключен')),
-      el('button', { class: `sw${m.enabled ? ' on' : ''}`, 'aria-label': 'Включить или выключить', onclick: guard(async () => draw(await call('mods.toggle', m.file))) }),
-      btn('Удалить', guard(async () => { draw(await call('mods.remove', m.file)); installs.clear(); }), 'bad')))
-      : [el('div', { class: 'empty' }, 'Пока пусто. Найди мод на Modrinth или перетащи сюда .jar-файл.')]));
-  }
-  const mine = guard(async () => draw(await call('mods.list')));
-
-  function find() {
-    const out = el('div', { style: 'margin-top:14px' });
-    let timer; let seq = 0;
-    const run = async (offset = 0) => {
-      const my = ++seq;
-      if (!offset) out.replaceChildren(el('div', { class: 'empty' }, 'Ищу…'));
-      try {
-        const r = await call('mods.search', { query: inp.value, offset });
-        if (my !== seq) return;
-        if (!offset) out.replaceChildren(); else out.lastChild.remove();
-        out.append(...r.hits.map(hit));
-        if (!r.hits.length) out.append(el('div', { class: 'empty' }, 'Ничего не найдено для этой версии.'));
-        if (offset + 20 < r.total) out.append(btn('Показать ещё', () => run(offset + 20)));
-      } catch (e) { if (my === seq) out.replaceChildren(el('div', { class: 'empty' }, e.message)); }
-    };
-    const inp = el('input', { type: 'text', placeholder: `Моды для ${cfg.version} (${loaderName})`, oninput: () => { clearTimeout(timer); timer = setTimeout(run, 350); } });
-    pane.replaceChildren(inp, out);
-    inp.focus();
-    run();
-  }
-  function hit(m) {
-    const st = installs.get(m.id) || { state: 'Установить' };
-    installs.set(m.id, st);
-    const b = btn('Установить', async () => {
-      paint('Ставлю…');
-      try {
-        const files = await call('mods.install', m.id);
-        paint('Готово');
-        toast(files.length > 1 ? `${m.title} установлен вместе с зависимостями (${files.length - 1}).` : `${m.title} установлен.`);
-      } catch (e) { paint('Установить'); toast(e.message, 'error'); }
-    }, 'pri');
-    const paint = (state) => { st.state = state; st.button.disabled = state !== 'Установить'; st.button.textContent = t(state); };
-    st.button = b;
-    paint(st.state);
-    return el('div', { class: 'mod' }, m.icon ? el('img', { src: m.icon, alt: '', loading: 'lazy' }) : el('i', { class: 'ph' }), el('div', {}, el('b', {}, m.title), el('small', {}, m.text), el('small', {}, `${m.author} · ${m.downloads.toLocaleString(cfg.lang === 'en' ? 'en-US' : 'ru-RU')} загрузок`)), b);
-  }
-
-  const box = modal({
-    title: `Моды · ${cfg.version} · ${loaderName}`, wide: true, body: el('div', {}, tabs, pane),
-    foot: [btn('Открыть папку', guard(() => call('folder', 'mods'))), btn('Добавить файл', guard(async () => { await call('mods.pick'); show(0); })), btn('Готово', closeModal, 'pri')],
-  });
-  box.addEventListener('dragover', (e) => { e.preventDefault(); box.classList.add('drop'); });
-  box.addEventListener('dragleave', () => box.classList.remove('drop'));
-  box.addEventListener('drop', guard(async (e) => {
-    e.preventDefault(); box.classList.remove('drop');
-    const paths = [...e.dataTransfer.files].map((f) => window.versus.pathOf(f)).filter((p) => /\.jar$/i.test(p));
-    if (!paths.length) return toast('Нужны файлы .jar', 'error');
-    await call('mods.add', paths); show(0);
-  }));
-  show(0);
-}
-
 // ---------- остальные страницы ----------
 function renderProfiles() {
   const cur = profile();
@@ -553,7 +483,7 @@ function applyLang() {
   shownLang = cfg.lang;
   document.documentElement.lang = cfg.lang;
   if (!originals.size) {
-    const skip = '#profiles,#cosmetics,#settings,#about,#news,#modal,#tour,#tip,#toasts,.menu,.status,#newsBody,script';
+    const skip = '#profiles,#mods,#cosmetics,#settings,#about,#news,#modal,#tour,#tip,#toasts,.menu,.status,#newsBody,script';
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) { const n = walk.currentNode; if (/[а-яё]/i.test(n.data) && !n.parentElement.closest(skip)) originals.set(n, n.data); }
   }
@@ -623,7 +553,7 @@ function wire() {
   $('#newsBody').addEventListener('click', () => { const n = newsList.find((x) => x.version === cfg.version); if (n) openArticle(n); else go('news'); });
   $('#play').addEventListener('click', guard(pressPlay));
   $('#jvmEdit').addEventListener('click', editJvm);
-  $('#modsBtn').addEventListener('click', guard(async () => { if (!cfg.mods || !cfg.loader) await enableMods(); openMods(); }));
+  $('#modsBtn').addEventListener('click', guard(async () => { if (!cfg.mods || !cfg.loader) await enableMods(); go('mods'); }));
   $('#cWindowed').addEventListener('change', guard((e) => set({ windowed: e.target.checked })));
   $('#cJvm').addEventListener('change', guard((e) => set({ jvmOn: e.target.checked })));
   $('#cForge').addEventListener('change', loaderBox('forge'));
@@ -652,6 +582,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       render();
       go('cosmetics');
     }
+    if (SHOT === 'mods') { Object.assign(cfg, { version: '1.21.11', loader: 'fabric', mods: true }); render(); go('mods'); await window.modsReady(); }
     window.shotReady = true;
     return;
   }
