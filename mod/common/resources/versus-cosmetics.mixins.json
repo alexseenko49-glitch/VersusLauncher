@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "versus.cosmetics.mixin",
+  "compatibilityLevel": "JAVA_${java}",
+  "client": ["PlayerRendererMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

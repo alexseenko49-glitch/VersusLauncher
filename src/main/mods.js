@@ -3,9 +3,10 @@
 const fsp = require('fs').promises;
 const path = require('path');
 const { getJson, download } = require('../core/net');
+const { JAR: COSMETICS_JAR } = require('../core/cosmetics');
 
 const API = 'https://api.modrinth.com/v2';
-const headers = { 'User-Agent': 'VersusLauncher/1.2.0' };
+const headers = { 'User-Agent': 'VersusLauncher/1.3.0' };
 const api = (p) => getJson(`${API}${p}`, { headers });
 
 const safeName = (f) => {
@@ -16,7 +17,7 @@ const safeName = (f) => {
 
 async function list(dir) {
   const files = await fsp.readdir(dir).catch(() => []);
-  return files.filter((f) => /\.jar(\.disabled)?$/i.test(f)).sort((a, b) => a.localeCompare(b))
+  return files.filter((f) => /\.jar(\.disabled)?$/i.test(f) && f !== COSMETICS_JAR).sort((a, b) => a.localeCompare(b))
     .map((f) => ({ file: f, name: f.replace(/\.jar(\.disabled)?$/i, ''), enabled: !/\.disabled$/i.test(f) }));
 }
 

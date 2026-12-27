@@ -9,6 +9,7 @@ const { downloadAll, download, isValid, throwIfAborted } = require('./net');
 const V = require('./versions');
 const { ensureJava } = require('./java');
 const L = require('./loaders');
+const cosmetics = require('./cosmetics');
 
 const DEFAULT_JVM = '-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M';
 
@@ -175,6 +176,7 @@ async function prepare(o) {
     const set = o.mods ? modSetDir(o.gameDir, mc, o.loader) : path.join(o.gameDir, 'modsets', 'off');
     await linkMods(o.gameDir, set);
     await syncOptiFineMod(set, o.loader === 'forge' ? optifine : null);
+    await cosmetics.sync(set, o.gameDir, mc, o.loader, o.cosmetics);
   }
   onStage?.('Запускаю');
   const nativesDir = path.join(root, 'natives', mc);

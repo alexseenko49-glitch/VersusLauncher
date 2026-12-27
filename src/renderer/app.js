@@ -1,7 +1,7 @@
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const FEATURED = ['1.20.4', '1.20.2', '1.19.4', '1.18.2', '1.17.1'];
+const FEATURED = ['1.21.11', '1.21.10', '1.21.9', '1.21.8', '1.21.7', '1.21.6', '1.21.5', '1.21.4', '1.21.3', '1.21.2', '1.21.1', '1.21', '1.20.6', '1.20.5', '1.20.4', '1.20.2', '1.19.4', '1.18.2', '1.17.1'];
 const icon = (n) => `<svg><use href="#i-${n}"/></svg>`;
 const SHOT = location.hash.slice(1);
 
@@ -11,17 +11,20 @@ let versions = [];
 let newsList = [];
 let phase = { state: 'idle' };
 
-/** Собирает DOM без innerHTML, чтобы чужой текст (моды, новости, ники) не стал разметкой. */
+const t = (s) => (typeof s === 'string' ? window.i18n.translate(s, cfg?.lang) : s);
+
+/** Собирает DOM без innerHTML, чтобы чужой текст (моды, новости, ники) не стал разметкой. Строки сразу переводятся. */
 function el(tag, props = {}, ...kids) {
   const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
+  for (let [k, v] of Object.entries(props)) {
+    if (k === 'placeholder' || k === 'aria-label') v = t(v);
     if (k === 'class') n.className = v;
     else if (k === 'html') n.innerHTML = v; // только собственные строки
     else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
     else if (k in n && k !== 'style') n[k] = v;
     else n.setAttribute(k, v);
   }
-  n.append(...kids.flat().filter((x) => x != null && x !== false));
+  n.append(...kids.flat().filter((x) => x != null && x !== false).map(t));
   return n;
 }
 
@@ -34,13 +37,13 @@ async function call(cmd, arg) {
 const guard = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { toast(e.message, 'error'); } };
 
 function toast(text, kind = '') {
-  const t = el('div', { class: `toast ${kind}` }, text);
-  $('#toasts').append(t);
-  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 350); }, kind === 'error' ? 7000 : 4000);
+  const n = el('div', { class: `toast ${kind}` }, text);
+  $('#toasts').append(n);
+  setTimeout(() => { n.classList.add('out'); setTimeout(() => n.remove(), 350); }, kind === 'error' ? 7000 : 4000);
 }
 
 const profile = () => cfg.profiles.find((p) => p.id === cfg.profileId) || cfg.profiles[0];
-const date = (d) => new Date(d).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const date = (d) => new Date(d).toLocaleDateString(cfg.lang === 'en' ? 'en-GB' : 'ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const atLeast = (v, min) => {
   const a = v.split('.').map(Number); const b = min.split('.').map(Number);
   if (a.some(Number.isNaN)) return true;
@@ -60,18 +63,19 @@ function face(node, p) {
 }
 
 // ---------- страницы ----------
-const pages = { home() {}, profiles: renderProfiles, settings: renderSettings, about: renderAbout, news: renderNews };
+const NAV = ['home', 'profiles', 'cosmetics', 'settings', 'about'];
+const pages = { home() {}, profiles: renderProfiles, cosmetics: () => window.renderCosmetics(), settings: renderSettings, about: renderAbout, news: renderNews };
 let page = 'home';
 function go(name) {
   page = name;
   closeMenus();
   pages[name]();
   $$('.page').forEach((p) => p.classList.toggle('on', p.id === name));
-  const i = ['home', 'profiles', 'settings', 'about'].indexOf(name);
+  const i = NAV.indexOf(name);
   $$('#nav button').forEach((b, n) => b.classList.toggle('on', n === i));
   const pill = $('.nav-pill');
   pill.style.opacity = i < 0 ? 0 : 1;
-  if (i >= 0) pill.style.transform = `translateY(${[0, 65, 129, 193][i]}px)`;
+  if (i >= 0) pill.style.transform = `translateY(${[0, 65, 129, 193, 257][i]}px)`;
 }
 
 // ---------- выпадающие списки ----------
@@ -98,7 +102,7 @@ const item = (label, cur, onclick, ...pre) => el('button', { class: `it${cur ? '
 function renderVersions(all, query = '') {
   const m = $('#verMenu');
   const list = el('div', { class: 'list' });
-  let ids = FEATURED.includes(cfg.version) ? FEATURED : [cfg.version, ...FEATURED.slice(0, 4)];
+  let ids = FEATURED.includes(cfg.version) ? FEATURED : [cfg.version, ...FEATURED];
   if (all) ids = versions.filter((v) => (v.type === 'release' || (cfg.snapshots && v.type === 'snapshot') || v.id === cfg.version) && v.id.includes(query.trim())).map((v) => v.id);
   for (const id of ids) {
     list.append(item(id, id === cfg.version, guard(async () => { closeMenus(); await set({ version: id }); }), el('img', { src: 'assets/block.svg', alt: '' })));
@@ -112,11 +116,12 @@ function renderVersions(all, query = '') {
       renderVersions(true);
       $('#verMenu input').focus();
     }) }, 'Показать ещё...'));
+    list.scrollTop = Math.max(0, ($('.cur', list)?.offsetTop || 0) - 4);
   } else if (m.querySelector('input')) {
     m.querySelector('.list').replaceWith(list);
   } else {
     const inp = el('input', { type: 'text', placeholder: 'Найти версию', oninput: (e) => renderVersions(true, e.target.value) });
-    m.replaceChildren(inp, list, el('button', { class: 'more', onclick: () => renderVersions(false) }, 'Свернуть'));
+    m.replaceChildren(inp, list, el('button', { class: 'more', onclick: () => renderVersions(false) }, 'Меньше'));
     $('.cur', list)?.scrollIntoView({ block: 'center' });
   }
 }
@@ -134,6 +139,7 @@ function memOptions() {
 }
 
 function render() {
+  applyLang();
   const p = profile();
   $('#verName').textContent = cfg.version;
   $('#profName').textContent = p.name;
@@ -141,8 +147,8 @@ function render() {
   $('#profMenu').replaceChildren(...cfg.profiles.map((x) => item(x.name, x.id === p.id, guard(async () => { closeMenus(); await set({ profileId: x.id }); }), face(el('i', { class: 'face' }), x))));
   fillMenu('#resMenu', RES, cfg.resolution, (v) => set({ resolution: v }));
   fillMenu('#memMenu', memOptions(), cfg.memory, (v) => set({ memory: v }));
-  $('#resSelect span').textContent = RES.find(([v]) => v === cfg.resolution)?.[1] || cfg.resolution.replace('x', ' × ');
-  $('#memSelect span').textContent = `${cfg.memory} ГБ`;
+  $('#resSelect span').textContent = t(RES.find(([v]) => v === cfg.resolution)?.[1]) || cfg.resolution.replace('x', ' × ');
+  $('#memSelect span').textContent = t(`${cfg.memory} ГБ`);
   $('#cWindowed').checked = cfg.windowed;
   $('#cJvm').checked = cfg.jvmOn;
   $('#cForge').checked = cfg.loader === 'forge';
@@ -165,7 +171,7 @@ async function renderStatus() {
   const has = (await call('installed', cfg.version))[cfg.version];
   if (seq !== statusSeq || phase.state !== 'idle') return;
   const lic = profile().type === 'microsoft' ? 'лицензия' : `без лицензии, ник ${profile().nick}`;
-  $('#stText').textContent = `${has ? 'Установлена' : 'Скачается при первом запуске'} · ${lic}`;
+  $('#stText').textContent = t(`${has ? 'Установлена' : 'Скачается при первом запуске'} · ${lic}`);
 }
 
 function renderNewsCard() {
@@ -173,7 +179,7 @@ function renderNewsCard() {
   const v = versions.find((x) => x.id === cfg.version);
   const def = cfg.version === '1.20.4';
   $('#newsBody h4').textContent = `Minecraft ${cfg.version}`;
-  $('#newsBody p').textContent = def ? 'Исправления ошибок и улучшения производительности!' : n?.text || 'Официальная версия Minecraft: Java Edition.';
+  $('#newsBody p').textContent = def ? t('Исправления ошибок и улучшения производительности!') : n?.text || t('Официальная версия Minecraft: Java Edition.');
   $('#newsBody time').textContent = def ? '24.05.2024' : v ? date(v.date) : n ? date(n.date) : '';
   const img = $('#newsBody img');
   const src = !def && n?.image ? n.image : 'assets/news.webp';
@@ -260,7 +266,7 @@ function offlineNotice() {
     foot: [
       btn('Купить игру', guard(() => call('link', 'https://www.minecraft.net/ru-ru/store/minecraft-java-bedrock-edition-pc'))),
       btn('Играть без лицензии', async () => {
-        try { cfg = await call('profile.save', { id: p.id, name: p.name, nick: nick.value.trim() }); } catch (e) { err.textContent = e.message; return; }
+        try { cfg = await call('profile.save', { id: p.id, name: p.name, nick: nick.value.trim() }); } catch (e) { err.textContent = t(e.message); return; }
         closeModal();
         await set({ offlineNoticeHidden: hide.checked });
         start();
@@ -284,15 +290,15 @@ window.versus.on('game', (d) => {
   b.classList.toggle('run', d.state === 'running');
   $('#bar').classList.toggle('on', d.state === 'preparing');
   if (d.state === 'preparing') {
-    $('#playText').textContent = 'Отменить';
-    $('#playSub').textContent = $('#stText').textContent = d.stage;
+    $('#playText').textContent = t('Отменить');
+    $('#playSub').textContent = $('#stText').textContent = t(d.stage);
     bar(0);
   } else if (d.state === 'running') {
-    $('#playText').textContent = 'Игра запущена';
-    $('#playSub').textContent = 'Нажми, чтобы закрыть';
-    $('#stText').textContent = 'Игра запущена';
+    $('#playText').textContent = t('Игра запущена');
+    $('#playSub').textContent = t('Нажми, чтобы закрыть');
+    $('#stText').textContent = t('Игра запущена');
   } else {
-    $('#playText').textContent = 'Играть';
+    $('#playText').textContent = t('Играть');
     bar(0);
     renderStatus();
     if (d.crash) showCrash(d.crash);
@@ -303,7 +309,7 @@ window.versus.on('progress', (p) => {
   if (phase.state !== 'preparing' || !p.total) return;
   bar(Math.min(1, p.done / p.total));
   const text = p.steps ? `${phase.stage}: шаг ${p.done + 1} из ${p.total}` : `${phase.stage}: ${mb(p.done)} из ${mb(p.total)} МБ`;
-  $('#playSub').textContent = $('#stText').textContent = text;
+  $('#playSub').textContent = $('#stText').textContent = t(text);
 });
 window.versus.on('toast', (t) => toast(t.text, t.kind));
 window.versus.on('optifine', guard(async (d) => {
@@ -332,11 +338,11 @@ function modal({ title, body, foot = [], wide, lock }) {
 function closeModal() { modalLocked = false; $('#modal').classList.remove('on'); }
 
 function editJvm() {
-  const t = el('textarea', { value: cfg.jvmArgs, spellcheck: false });
+  const area = el('textarea', { value: cfg.jvmArgs, spellcheck: false });
   modal({
     title: 'Аргументы JVM',
-    body: el('div', {}, el('p', {}, 'Для опытных игроков. Память здесь указывать не нужно — она задаётся в «Выделении памяти».'), t),
-    foot: [btn('Сбросить', () => { t.value = S.defaultJvm; }), btn('Отмена', closeModal), btn('Сохранить', guard(async () => { await set({ jvmArgs: t.value.replace(/\s+/g, ' ').trim(), jvmOn: true }); closeModal(); toast('Аргументы сохранены.'); }), 'pri')],
+    body: el('div', {}, el('p', {}, 'Для опытных игроков. Память здесь указывать не нужно — она задаётся в «Выделении памяти».'), area),
+    foot: [btn('Сбросить', () => { area.value = S.defaultJvm; }), btn('Отмена', closeModal), btn('Сохранить', guard(async () => { await set({ jvmArgs: area.value.replace(/\s+/g, ' ').trim(), jvmOn: true }); closeModal(); toast('Аргументы сохранены.'); }), 'pri')],
   });
 }
 
@@ -352,7 +358,7 @@ function editProfile(p) {
       el('label', { class: 'field' }, el('span', {}, 'Название'), name),
       !lic && el('label', { class: 'field' }, el('span', {}, 'Ник в игре'), nick), err),
     foot: [btn('Отмена', closeModal), btn('Сохранить', async () => {
-      try { cfg = await call('profile.save', { id: p?.id, name: name.value, nick: nick.value.trim() }); closeModal(); render(); } catch (e) { err.textContent = e.message; }
+      try { cfg = await call('profile.save', { id: p?.id, name: name.value, nick: nick.value.trim() }); closeModal(); render(); } catch (e) { err.textContent = t(e.message); }
     }, 'pri')],
   });
   name.focus();
@@ -396,14 +402,14 @@ function openMods() {
   }
   function hit(m) {
     const b = btn('Установить', async () => {
-      b.disabled = true; b.textContent = 'Ставлю…';
+      b.disabled = true; b.textContent = t('Ставлю…');
       try {
         const files = await call('mods.install', m.id);
-        b.textContent = 'Готово';
+        b.textContent = t('Готово');
         toast(files.length > 1 ? `${m.title} установлен вместе с зависимостями (${files.length - 1}).` : `${m.title} установлен.`);
-      } catch (e) { b.disabled = false; b.textContent = 'Установить'; toast(e.message, 'error'); }
+      } catch (e) { b.disabled = false; b.textContent = t('Установить'); toast(e.message, 'error'); }
     }, 'pri');
-    return el('div', { class: 'mod' }, m.icon ? el('img', { src: m.icon, alt: '', loading: 'lazy' }) : el('i', { class: 'ph' }), el('div', {}, el('b', {}, m.title), el('small', {}, m.text), el('small', {}, `${m.author} · ${m.downloads.toLocaleString('ru-RU')} загрузок`)), b);
+    return el('div', { class: 'mod' }, m.icon ? el('img', { src: m.icon, alt: '', loading: 'lazy' }) : el('i', { class: 'ph' }), el('div', {}, el('b', {}, m.title), el('small', {}, m.text), el('small', {}, `${m.author} · ${m.downloads.toLocaleString(cfg.lang === 'en' ? 'en-US' : 'ru-RU')} загрузок`)), b);
   }
 
   const box = modal({
@@ -425,7 +431,7 @@ function openMods() {
 function renderProfiles() {
   const cur = profile();
   $('#profiles').replaceChildren(
-    el('h2', {}, 'Профили'), el('p', { class: 'lead' }, 'У каждого профиля свои миры, моды и настройки игры.'),
+    el('h2', {}, 'Профили'), el('p', { class: 'lead' }, 'У каждого профиля свои миры и моды.'),
     el('div', { class: 'row' }, btn('Войти в Microsoft', login, 'pri'), btn('Добавить без лицензии', () => editProfile())),
     el('div', { class: 'cards' }, cfg.profiles.map((p) => el('div', { class: `card pcard${p.id === cur.id ? ' cur' : ''}` },
       face(el('i', { class: 'face' }), p), el('b', {}, p.name),
@@ -447,11 +453,14 @@ function renderSettings() {
     await new Promise((r) => setTimeout(r, cfg.animations ? 250 : 0));
     await set({ [key]: !cfg[key] });
   }) });
+  const cosSwitch = el('button', { class: `sw${cfg.cosmetics.enabled ? ' on' : ''}`, id: 'cosSwitch', style: 'align-self:center', role: 'switch', 'aria-checked': String(cfg.cosmetics.enabled), 'aria-label': 'Косметика', onclick: guard(() => set({ cosmetics: { ...cfg.cosmetics, enabled: !cfg.cosmetics.enabled } })) });
   const y = $('#settings').scrollTop;
   $('#settings').replaceChildren(
     el('h2', {}, 'Настройки'), el('p', { class: 'lead' }, 'Память, разрешение и моды настраиваются на главной.'),
+    row('Язык', 'Язык лаунчера. Язык игры меняется в самой игре.', langButtons()),
+    row('Косметика', 'Показывать выбранную косметику в игре.', cosSwitch, btn('Выбрать', () => go('cosmetics'))),
     row('Скрывать лаунчер во время игры', 'Окно вернётся, когда игра закроется.', sw('hideOnPlay')),
-    row('Показывать снапшоты', 'Тестовые версии появятся в полном списке.', sw('snapshots')),
+    row('Показывать снапшоты', 'Тестовые версии появятся в полном списке и новостях.', sw('snapshots')),
     row('Плавные анимации', 'Выключи, если компьютер слабый.', sw('animations')),
     row('Java', cfg.javaPath || 'Автоматически: официальная сборка для каждой версии.', cfg.javaPath && btn('Сбросить', guard(async () => { cfg = await call('java.reset'); render(); })), btn('Выбрать файл', guard(async () => { cfg = await call('java.pick'); render(); }))),
     row('Папка лаунчера', S.root, btn('Открыть', guard(() => call('folder', 'root')))),
@@ -466,19 +475,30 @@ function renderAbout() {
   $('#about').replaceChildren(
     el('h2', {}, `VersusLauncher ${S.version}`), el('p', { class: 'lead' }, 'Быстрый. Удобный. Для тебя.'),
     el('div', { class: 'row' }, btn('Сайт Minecraft', guard(() => call('link', 'https://www.minecraft.net/ru-ru'))), btn('Купить лицензию', guard(() => call('link', 'https://www.minecraft.net/ru-ru/store/minecraft-java-bedrock-edition-pc'))), btn('Пройти обучение', () => { go('home'); setTimeout(startTour, 400); })),
-    el('div', { class: 'card prose', style: 'max-width:980px' }, el('h2', { style: 'margin-top:0' }, 'Политика использования'), el('div', { html: window.TEXTS.terms })),
+    el('div', { class: 'card prose', style: 'max-width:980px' }, el('h2', { style: 'margin-top:0' }, 'Политика использования'), el('div', { html: window.TEXTS[cfg.lang].terms })),
   );
 }
 
-async function renderNews() {
+let newsTab = 'all';
+const NEWS_TABS = [['all', 'Все'], ['version', 'Версии'], ['java', 'Java Edition'], ['other', 'Другие игры']];
+async function renderNews(refresh) {
   const root = $('#news');
-  const head = [el('h2', {}, 'Новости Minecraft'), el('p', { class: 'lead' }, 'Официальная лента обновлений Java Edition. Тексты — на английском.')];
-  if (!newsList.length) {
-    root.replaceChildren(...head, el('div', { class: 'empty' }, 'Загружаю…'));
-    try { newsList = await call('news'); } catch (e) { root.replaceChildren(...head, el('div', { class: 'empty' }, e.message), btn('Повторить', renderNews)); return; }
+  const head = [el('h2', {}, 'Новости Minecraft'), el('p', { class: 'lead' }, 'Свежая официальная лента. Mojang публикует её на английском.')];
+  if (!newsList.length || refresh === true) {
+    if (!newsList.length) root.replaceChildren(...head, el('div', { class: 'empty' }, 'Загружаю…'));
+    try { newsList = await call('news', refresh === true); } catch (e) {
+      if (newsList.length) return toast(e.message, 'error');
+      root.replaceChildren(...head, el('div', { class: 'empty' }, e.message), btn('Повторить', () => renderNews(true)));
+      return;
+    }
+    if (refresh === true) toast('Новости обновлены.');
   }
-  const list = newsList.filter((n) => cfg.snapshots || n.type === 'release').slice(0, 60);
-  root.replaceChildren(...head, el('div', { class: 'cards' }, list.map((n) => el('button', { class: 'card ncard', onclick: () => openArticle(n) }, n.image && el('img', { src: n.image, alt: '', loading: 'lazy' }), el('div', {}, el('b', {}, n.title), el('p', {}, n.text), el('time', {}, date(n.date)))))));
+  const list = newsList.filter((n) => (n.kind !== 'version' || cfg.snapshots || n.type === 'release') && (newsTab === 'all' ? n.kind !== 'other' || !/dungeons/i.test(n.category) : n.kind === newsTab)).slice(0, 60);
+  root.replaceChildren(...head,
+    el('div', { class: 'tabs' }, NEWS_TABS.map(([id, name]) => el('button', { class: id === newsTab ? 'on' : '', onclick: () => { newsTab = id; renderNews(); } }, name)), btn('Обновить', () => renderNews(true))),
+    list.length ? el('div', { class: 'cards' }, list.map((n) => el('button', { class: 'card ncard', onclick: guard(() => (n.link ? call('link', n.link) : openArticle(n))) },
+      n.image && el('img', { src: n.image, alt: '', loading: 'lazy' }),
+      el('div', {}, el('b', {}, n.title), el('p', {}, n.text), el('time', {}, `${date(n.date)}${n.category ? ` · ${n.category.replace(/^Minecraft: /, '')}` : ''}`))))) : el('div', { class: 'empty' }, 'Здесь пока пусто.'));
 }
 
 /** Статья приходит как HTML — переносим только безопасные теги. */
@@ -501,25 +521,44 @@ function sanitize(html) {
 const openArticle = guard(async (n) => {
   const box = modal({ title: n.title, wide: true, body: el('div', { class: 'empty' }, 'Загружаю…'), foot: [btn('Закрыть', closeModal, 'pri')] });
   const body = $('.body', box);
-  try { body.replaceChildren(sanitize(await call('article', n.path))); } catch (e) { body.textContent = e.message; }
+  try { body.replaceChildren(sanitize(await call('article', n.path))); } catch (e) { body.textContent = t(e.message); }
 });
 
 // ---------- подсказки ----------
 function showTip(b) {
-  const t = $('#tip');
-  t.innerHTML = window.TEXTS.help[b.dataset.help];
+  const tip = $('#tip');
+  tip.innerHTML = window.TEXTS[cfg.lang].help[b.dataset.help];
   const r = b.getBoundingClientRect();
-  t.style.left = `${Math.min(innerWidth - 360, Math.max(12, r.left - 160))}px`;
-  t.style.top = `${r.top - t.offsetHeight - 12}px`;
-  t.classList.add('on');
+  tip.style.left = `${Math.min(innerWidth - 360, Math.max(12, r.left - 160))}px`;
+  tip.style.top = `${r.top - tip.offsetHeight - 12}px`;
+  tip.classList.add('on');
 }
 function hideTip() { $('#tip').classList.remove('on'); }
+
+// ---------- язык ----------
+const langButtons = (after) => el('div', { class: 'langs' }, [['ru', 'Русский'], ['en', 'English']].map(([id, name]) => el('button', { class: `btn p${cfg.lang === id ? ' sel' : ''}`, onclick: guard(async () => { await set({ lang: id }); after?.(); }) }, el('span', {}, document.createTextNode(name)))));
+
+/** Переводит разметку из index.html: исходный русский текст запоминаем у каждого узла. */
+let shownLang = 'ru';
+const originals = new Map();
+function applyLang() {
+  if (shownLang === cfg.lang) return;
+  shownLang = cfg.lang;
+  document.documentElement.lang = cfg.lang;
+  if (!originals.size) {
+    const skip = '#profiles,#cosmetics,#settings,#about,#news,#modal,#tour,#tip,#toasts,.menu,.status,#newsBody,script';
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) { const n = walk.currentNode; if (/[а-яё]/i.test(n.data) && !n.parentElement.closest(skip)) originals.set(n, n.data); }
+  }
+  for (const [n, text] of originals) n.data = t(text);
+  for (const n of $$('[aria-label]')) { n.dataset.ru ||= n.getAttribute('aria-label'); n.setAttribute('aria-label', t(n.dataset.ru)); }
+}
 
 // ---------- первый запуск и обучение ----------
 function askTerms() {
   modal({
     title: 'Добро пожаловать в VersusLauncher', lock: true,
-    body: el('div', { class: 'prose', html: `<p>Перед началом прочитай политику использования.</p>${window.TEXTS.terms}` }),
+    body: el('div', { class: 'prose' }, langButtons(async () => { askTerms(); }), el('p', {}, 'Перед началом прочитай политику использования.'), el('div', { html: window.TEXTS[cfg.lang].terms })),
     foot: [btn('Выйти', () => call('win.close')), btn('Принимаю', guard(async () => { await set({ termsAccepted: true }); askTour(); }), 'pri')],
   });
 }
@@ -535,7 +574,7 @@ let tourStep = 0;
 function startTour() { tourStep = 0; $('#tour').replaceChildren(el('div', { class: 'hole' }), el('div', { class: 'card' })); $('#tour').classList.add('on'); drawTour(); }
 function endTour() { $('#tour').classList.remove('on'); guard(set)({ tutorialDone: true }); }
 function drawTour() {
-  const steps = window.TEXTS.tour;
+  const steps = window.TEXTS[cfg.lang].tour;
   const s = steps[tourStep];
   const rs = s.on.map((q) => $(q).getBoundingClientRect());
   const r = { l: Math.min(...rs.map((x) => x.left)) - 10, t: Math.min(...rs.map((x) => x.top)) - 10, r: Math.max(...rs.map((x) => x.right)) + 10, b: Math.max(...rs.map((x) => x.bottom)) + 10 };
@@ -590,7 +629,8 @@ function wire() {
   document.addEventListener('drop', (e) => e.preventDefault());
 }
 
-(async () => {
+// Ждём все скрипты: вкладка косметики загружается после этого файла.
+document.addEventListener('DOMContentLoaded', async () => {
   S = await call('state');
   cfg = S.config;
   $('#appVersion').textContent = S.version;
@@ -598,10 +638,18 @@ function wire() {
   wire();
   render();
   go('home');
-  if (SHOT === 'shot') return toggleMenu('#verSelect', '#verMenu'); // ровно сцена с макета
-  if (SHOT) return;
+  if (SHOT) {
+    if (SHOT === 'shot') toggleMenu('#verSelect', '#verMenu'); // ровно сцена с макета
+    if (SHOT === 'cosmetics') {
+      Object.assign(cfg, { version: '1.21.11', loader: 'fabric', cosmetics: { enabled: true, items: { back: 'angel-wings', pet: 'mini-chests', head: 'halo' } } });
+      render();
+      go('cosmetics');
+    }
+    window.shotReady = true;
+    return;
+  }
   document.body.classList.add('enter');
   setTimeout(() => document.body.classList.remove('enter'), 1900);
   if (!cfg.termsAccepted) setTimeout(askTerms, 900); else if (!cfg.tutorialDone) setTimeout(askTour, 900);
   Promise.allSettled([call('versions'), call('news')]).then(([v, n]) => { if (v.value) versions = v.value; if (n.value) newsList = n.value; renderNewsCard(); });
-})();
+});

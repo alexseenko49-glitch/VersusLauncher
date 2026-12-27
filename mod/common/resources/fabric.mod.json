@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "versus_cosmetics",
+  "version": "${version}",
+  "name": "VersusLauncher Cosmetics",
+  "description": "Косметика из VersusLauncher. Её видишь только ты. / Cosmetics from VersusLauncher, visible only to you.",
+  "authors": ["VersusLauncher"],
+  "environment": "client",
+  "mixins": ["versus-cosmetics.mixins.json"],
+  "depends": { "fabricloader": ">=0.14.0", "minecraft": "${range}" }
+}

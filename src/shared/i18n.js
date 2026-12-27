@@ -1,0 +1,98 @@
+'use strict';
+// Язык интерфейса. Исходные тексты — русские, ключи словаря — они же; {0}, {1} — подстановки.
+// Перевод идёт в одном месте, поэтому ошибки ядра и главного процесса тоже переводятся при показе.
+((root) => {
+  const EN = {
+    // главная
+    'Быстрый. Удобный. Для тебя.': 'Fast. Simple. Made for you.', 'Твой лаунчер для Minecraft': 'Your Minecraft launcher',
+    'Главная': 'Home', 'Профили': 'Profiles', 'Косметика': 'Cosmetics', 'Настройки': 'Settings', 'О': 'About', 'лаунчере': '',
+    'Версия лаунчера:': 'Launcher version:', 'Свернуть': 'Minimize', 'Развернуть': 'Maximize', 'Закрыть': 'Close',
+    'Выбор версии Minecraft': 'Minecraft version', 'Открыть папку игры': 'Open game folder', 'Профиль': 'Profile', 'Управление профилями': 'Manage profiles',
+    'Играть': 'Play', 'Настройки игры': 'Game settings', 'Разрешение экрана:': 'Resolution:', 'Выделение памяти:': 'Memory:', 'Оконный режим': 'Windowed mode',
+    'Дополнительные аргументы JVM': 'Extra JVM arguments', 'Изменить аргументы JVM': 'Edit JVM arguments', 'Дополнительно': 'Extras',
+    'Включить Forge': 'Enable Forge', 'Включить Fabric': 'Enable Fabric', 'Установить моды': 'Install mods', 'Управление модами': 'Manage mods', 'Использовать OptiFine': 'Use OptiFine',
+    'Новости': 'News', 'Все новости': 'All news', 'Авто': 'Auto', '{0} ГБ': '{0} GB',
+    'Показать ещё...': 'Show more...', 'Найти версию': 'Find a version', 'Ничего не найдено': 'Nothing found', 'Нет связи с Mojang': 'Cannot reach Mojang', 'Меньше': 'Show less',
+    'лицензия': 'licensed', 'Установлена': 'Installed', 'Скачается при первом запуске': 'Downloads on first launch', 'без лицензии, ник {0}': 'unlicensed, nickname {0}', 'Установлена · {0}': 'Installed · {0}', 'Скачается при первом запуске · {0}': 'Downloads on first launch · {0}',
+    'Исправления ошибок и улучшения производительности!': 'Bug fixes and performance improvements!', 'Официальная версия Minecraft: Java Edition.': 'Official Minecraft: Java Edition release.',
+    'Fabric работает с версии 1.14. Для этой версии выбери Forge.': 'Fabric needs 1.14 or newer. Choose Forge for this version.',
+    'OptiFine выключен: он не работает с Fabric.': 'OptiFine is off: it does not work with Fabric.', 'Fabric выключен: он не работает с OptiFine.': 'Fabric is off: it does not work with OptiFine.',
+    'Включил {0}: без загрузчика моды не работают.': '{0} is on: mods need a loader.',
+    // OptiFine
+    'Скачать OptiFine для {0}': 'Get OptiFine for {0}', 'Скачай OptiFine для {0}': 'Download OptiFine for {0}',
+    'Откроется официальный сайт OptiFine. Найди версию {0}, нажми «Mirror», затем «Download» — файл попадёт в лаунчер автоматически.': 'The official OptiFine site will open. Find version {0}, click “Mirror”, then “Download”. The launcher picks the file up automatically.',
+    'Если нужной версии в списке нет, OptiFine для неё ещё не вышел.': 'If the version is not listed, OptiFine has not been released for it yet.', 'Не сейчас': 'Not now', 'Открыть сайт': 'Open site',
+    'OptiFine скачан. Можно играть!': 'OptiFine is ready. Time to play!', 'Это OptiFine для {0}, а выбрана версия {1}.': 'This OptiFine is for {0}, but {1} is selected.', 'OptiFine не скачался. Попробуй ещё раз.': 'OptiFine did not download. Try again.',
+    // запуск
+    'Закрыть игру?': 'Close the game?', 'Несохранённый прогресс может потеряться. Лучше выйти через меню самой игры.': 'Unsaved progress may be lost. It is better to quit from the game menu.', 'Отмена': 'Cancel', 'Закрыть игру': 'Close game',
+    'Войди в аккаунт ещё раз': 'Sign in again', 'Войти в Microsoft': 'Sign in with Microsoft', 'Вход в Microsoft': 'Microsoft sign-in', 'Не получилось запустить': 'Could not launch', 'Повторить': 'Try again',
+    'Игра без лицензии': 'Playing without a license',
+    'Играть без лицензии — не очень хорошо: разработчики не получают денег за свою работу. На официальные серверы и в Realms зайти не получится, скина тоже не будет. Если игра нравится — лучше купи её.': 'Playing without a license is not great: the developers do not get paid for their work. You cannot join official servers or Realms, and your skin will not show. If you like the game, please buy it.',
+    'Твой ник': 'Your nickname', 'Больше не показывать': 'Do not show again', 'Купить игру': 'Buy the game', 'Играть без лицензии': 'Play without a license',
+    'Привет, {0}! Лицензия подключена.': 'Hi, {0}! Your license is connected.', 'Отменить': 'Cancel', 'Игра запущена': 'Game is running', 'Нажми, чтобы закрыть': 'Click to close',
+    '{0}: шаг {1} из {2}': '{0}: step {1} of {2}', '{0}: {1} из {2} МБ': '{0}: {1} of {2} MB',
+    'Игра закрылась с ошибкой': 'The game crashed', 'Код {0}': 'Code {0}', 'Открыть журнал': 'Open log', 'Понятно': 'Got it',
+    // окна
+    'Аргументы JVM': 'JVM arguments', 'Для опытных игроков. Память здесь указывать не нужно — она задаётся в «Выделении памяти».': 'For advanced players. Do not set memory here, use the “Memory” option instead.', 'Сбросить': 'Reset', 'Сохранить': 'Save', 'Аргументы сохранены.': 'Arguments saved.',
+    'Например, Выживание': 'For example, Survival', 'Изменить профиль': 'Edit profile', 'Новый профиль без лицензии': 'New unlicensed profile', 'Без лицензии играть можно, но это не очень хорошо, и на официальные серверы зайти нельзя.': 'You can play without a license, but it is not great, and you cannot join official servers.',
+    'Название': 'Name', 'Ник в игре': 'In-game nickname',
+    'Мои моды': 'My mods', 'Найти на Modrinth': 'Find on Modrinth', 'Включён': 'On', 'Выключен': 'Off', 'Включить или выключить': 'Turn on or off', 'Удалить': 'Delete', 'Пока пусто. Найди мод на Modrinth или перетащи сюда .jar-файл.': 'Nothing here yet. Find a mod on Modrinth or drop a .jar file here.',
+    'Ищу…': 'Searching…', 'Ничего не найдено для этой версии.': 'Nothing found for this version.', 'Показать ещё': 'Show more', 'Моды для {0} ({1})': 'Mods for {0} ({1})', 'Установить': 'Install', 'Ставлю…': 'Installing…', 'Готово': 'Done',
+    '{0} установлен вместе с зависимостями ({1}).': '{0} installed with its dependencies ({1}).', '{0} установлен.': '{0} installed.', '{0} · {1} загрузок': '{0} · {1} downloads',
+    'Моды · {0} · {1}': 'Mods · {0} · {1}', 'Открыть папку': 'Open folder', 'Добавить файл': 'Add file', 'Нужны файлы .jar': 'Only .jar files work here',
+    // профили
+    'У каждого профиля свои миры и моды.': 'Each profile has its own worlds and mods.', 'Добавить без лицензии': 'Add unlicensed profile', 'Лицензия': 'Licensed', 'Без лицензии': 'Unlicensed', 'Выбран': 'Selected', 'Выбрать': 'Select', 'Изменить': 'Edit',
+    'Удалить профиль «{0}»?': 'Delete profile “{0}”?', 'Профиль исчезнет из лаунчера. Папка с мирами останется на диске.': 'The profile leaves the launcher. Its worlds stay on your disk.',
+    // настройки
+    'Память, разрешение и моды настраиваются на главной.': 'Memory, resolution and mods are on the Home page.', 'Язык': 'Language', 'Язык лаунчера. Язык игры меняется в самой игре.': 'Launcher language. The game has its own language setting.',
+    'Показывать выбранную косметику в игре.': 'Show the chosen cosmetics in the game.',
+    'Скрывать лаунчер во время игры': 'Hide launcher while playing', 'Окно вернётся, когда игра закроется.': 'The window returns when the game closes.', 'Показывать снапшоты': 'Show snapshots', 'Тестовые версии появятся в полном списке и новостях.': 'Test versions appear in the full list and in the news.',
+    'Плавные анимации': 'Smooth animations', 'Выключи, если компьютер слабый.': 'Turn off on slow computers.', 'Автоматически: официальная сборка для каждой версии.': 'Automatic: the official build for each version.', 'Выбрать файл': 'Choose file',
+    'Папка лаунчера': 'Launcher folder', 'Открыть': 'Open', 'Проверить файлы': 'Check files', 'Перепроверит Minecraft {0}, докачает повреждённое и запустит игру.': 'Checks Minecraft {0}, repairs damaged files and starts the game.', 'Проверить': 'Check',
+    'Журнал игры': 'Game log', 'Пригодится, если игра закрывается с ошибкой.': 'Useful if the game crashes.', 'Обучение': 'Tutorial', 'Короткая экскурсия по лаунчеру.': 'A short tour of the launcher.', 'Пройти снова': 'Take it again',
+    // о лаунчере, новости
+    'Сайт Minecraft': 'Minecraft website', 'Купить лицензию': 'Buy a license', 'Пройти обучение': 'Take the tour', 'Политика использования': 'Terms of use',
+    'Новости Minecraft': 'Minecraft news', 'Свежая официальная лента. Mojang публикует её на английском.': 'The latest from the official feed.', 'Загружаю…': 'Loading…', 'Все': 'All', 'Версии': 'Versions', 'Другие игры': 'Other games', 'Обновить': 'Refresh', 'Новости обновлены.': 'News updated.', 'Здесь пока пусто.': 'Nothing here yet.',
+    // первый запуск
+    'Добро пожаловать в VersusLauncher': 'Welcome to VersusLauncher', 'Перед началом прочитай политику использования.': 'Please read the terms of use first.', 'Выйти': 'Quit', 'Принимаю': 'I agree',
+    'Показать, что здесь где?': 'Want a quick tour?', 'Мини-обучение займёт меньше минуты. Его можно пропустить, а потом пройти в настройках.': 'It takes less than a minute. You can skip it and take it later from Settings.', 'Пропустить': 'Skip', 'Начать обучение': 'Start tour', '{0} из {1}': '{0} of {1}', 'Назад': 'Back', 'Далее': 'Next',
+    // косметика
+    'Укрась персонажа. Косметику видишь только ты, в том числе на серверах.': 'Dress up your character. Only you see the cosmetics, on servers too.', 'Спина': 'Back', 'Голова': 'Head', 'Спутники': 'Companions', 'Аура': 'Aura',
+    'Потяни, чтобы повернуть': 'Drag to rotate', 'Снять: {0}': 'Take off: {0}', 'Косметика выключена.': 'Cosmetics are off.', 'Включить': 'Turn on',
+    'Косметика работает в версиях 1.16.5–1.21.11, а выбрана {0}.': 'Cosmetics work in 1.16.5–1.21.11, but {0} is selected.', 'Выбрать 1.21.11': 'Switch to 1.21.11', 'Для косметики нужен Fabric.': 'Cosmetics need Fabric.',
+    'Готово: косметика появится в Minecraft {0}. Нажми F5 в игре, чтобы увидеть себя.': 'All set for Minecraft {0}. Press F5 in the game to see yourself.', 'Включил Fabric: косметика работает через него.': 'Fabric is on: cosmetics need it.',
+    'Косметика появится после перезапуска игры.': 'Restart the game to see the cosmetics.',
+    // этапы
+    'Проверяю аккаунт': 'Checking account', 'Проверяю версию': 'Checking version', 'Скачиваю файлы игры': 'Downloading game files', 'Готовлю Java': 'Preparing Java', 'Устанавливаю Fabric': 'Installing Fabric', 'Устанавливаю OptiFine': 'Installing OptiFine', 'Запускаю': 'Starting',
+    'Скачиваю Forge': 'Downloading Forge', 'Скачиваю библиотеки Forge': 'Downloading Forge libraries', 'Устанавливаю Forge — это займёт пару минут': 'Installing Forge, this takes a couple of minutes',
+    // ошибки
+    'Не хватает файлов: {0}. Нажми «Проверить файлы» в настройках.': 'Files are missing: {0}. Use “Check files” in Settings.', 'OptiFine для {0} ещё не скачан.': 'OptiFine for {0} is not downloaded yet.', 'Для этой системы нет подходящей Java ({0}). Укажи свою Java в настройках.': 'No suitable Java for this system ({0}). Choose your own Java in Settings.',
+    'Установщик завершился с кодом {0}': 'The installer exited with code {0}', 'Fabric не поддерживает Minecraft {0}. Нужна версия 1.14 или новее.': 'Fabric does not support Minecraft {0}. It needs 1.14 or newer.', 'Forge для Minecraft {0} не найден. Выбери другую версию.': 'No Forge for Minecraft {0}. Choose another version.',
+    'Установщик Forge для {0} недоступен.': 'The Forge installer for {0} is unavailable.', 'Для Minecraft {0} нет автоматического установщика Forge.': 'Forge has no automatic installer for Minecraft {0}.', 'Forge: файл {0} не прошёл проверку.': 'Forge: file {0} failed verification.', 'Отменено': 'Cancelled',
+    'Нет связи с {0} ({1})': 'Cannot reach {0} ({1})', 'Файл повреждён при загрузке: {0}': 'File was damaged while downloading: {0}', 'Сервер не отвечает: {0}': 'Server is not responding: {0}', 'Версия {0} не найдена. Проверь подключение к интернету.': 'Version {0} was not found. Check your internet connection.',
+    'Вход отменён.': 'Sign-in cancelled.', 'Вход не удался.': 'Sign-in failed.', 'Страница входа Microsoft не открылась. Проверь интернет.': 'The Microsoft sign-in page did not open. Check your internet connection.', 'Microsoft отклонила вход. Войди в аккаунт ещё раз.': 'Microsoft rejected the sign-in. Please sign in again.',
+    'Не удалось войти в Xbox Live.': 'Could not sign in to Xbox Live.', 'К аккаунту Microsoft не привязан профиль Xbox. Создай его на xbox.com и попробуй снова.': 'This Microsoft account has no Xbox profile. Create one at xbox.com and try again.', 'Xbox Live недоступен в стране этого аккаунта.': 'Xbox Live is not available in this account’s country.', 'Это детский аккаунт: взрослый должен добавить его в семейную группу Microsoft.': 'This is a child account: an adult must add it to a Microsoft family group.', 'Xbox Live отклонил вход.': 'Xbox Live rejected the sign-in.',
+    'Сервис Minecraft отклонил вход (код {0}).': 'Minecraft services rejected the sign-in (code {0}).', 'На этом аккаунте нет купленной Minecraft: Java Edition.': 'This account does not own Minecraft: Java Edition.', 'Не удалось получить профиль Minecraft (код {0}).': 'Could not get the Minecraft profile (code {0}).', 'Сессия закончилась. Войди в аккаунт Microsoft ещё раз.': 'Your session expired. Sign in with Microsoft again.',
+    'Недопустимое значение: {0}': 'Invalid value: {0}', 'Профиль не найден': 'Profile not found', 'Введи название профиля.': 'Enter a profile name.', 'Ник: 3–16 символов, латинские буквы, цифры и «_».': 'Nickname: 3–16 characters, Latin letters, digits and “_”.', 'Нельзя удалить единственный профиль.': 'You cannot delete your only profile.',
+    'Игра уже запускается.': 'The game is already starting.', 'Нет интернета — доступна только одиночная игра.': 'No internet: only singleplayer is available.',
+    'Игре не хватило памяти. Измени «Выделение памяти» или закрой другие программы.': 'The game ran out of memory. Change “Memory” or close other programs.', 'Java не приняла аргументы JVM. Открой «…» и сбрось их к стандартным.': 'Java rejected the JVM arguments. Open “…” and reset them.', 'Моды несовместимы между собой или не хватает зависимостей. Отключи недавно добавленные.': 'Mods conflict or dependencies are missing. Turn off the ones you added recently.', 'Видеодрайвер не поддерживает OpenGL. Обнови драйвер видеокарты.': 'The video driver does not support OpenGL. Update your graphics driver.', 'Не найдена Java. Проверь путь к Java в настройках.': 'Java was not found. Check the Java path in Settings.', 'Подробности — в журнале игры.': 'See the game log for details.',
+    'Новость не найдена.': 'Article not found.', 'Неизвестная папка.': 'Unknown folder.', 'Ссылка заблокирована.': 'Link blocked.', 'Выбери моды': 'Choose mods', 'Моды': 'Mods', 'Выбери javaw.exe': 'Choose javaw.exe', 'Нужен файл javaw.exe или java.exe.': 'Choose javaw.exe or java.exe.', 'Неизвестная команда': 'Unknown command',
+    'Недопустимое имя файла.': 'Invalid file name.', 'Недопустимый мод.': 'Invalid mod.', 'Нет сборки для {0} ({1}).': 'No build for {0} ({1}).',
+  };
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const patterns = Object.entries(EN).filter(([k]) => k.includes('{0}')).map(([k, v]) => [new RegExp(`^${esc(k).replace(/\\\{\d\\\}/g, '([\\s\\S]+?)')}$`), v]);
+
+  /** Перевод готовой строки. Незнакомый текст (ники, названия модов) возвращается как есть. */
+  function translate(s, lang) {
+    if (lang !== 'en' || !/[а-яё]/i.test(s)) return s;
+    const key = s.trim();
+    if (Object.hasOwn(EN, key)) return s.replace(key, () => EN[key]);
+    for (const [re, v] of patterns) {
+      const m = key.match(re);
+      if (m) return v.replace(/\{(\d)\}/g, (_x, i) => translate(m[+i + 1], lang));
+    }
+    // Многострочные сообщения (ошибка + журнал) переводим построчно.
+    return s.includes('\n') ? s.split('\n').map((l) => translate(l, lang)).join('\n') : s;
+  }
+  root.translate = translate;
+})(typeof module === 'object' ? module.exports : (window.i18n = {}));

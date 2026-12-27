@@ -4,11 +4,14 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { DEFAULT_JVM } = require('../core/game');
+const { SLOTS } = require('../core/cosmetics');
 
 const totalGb = Math.max(2, Math.floor(os.totalmem() / 2 ** 30));
 const NICK = /^[A-Za-z0-9_]{3,16}$/;
 
-const defaults = () => ({
+const defaults = (lang = 'ru') => ({
+  lang,
+  cosmetics: { enabled: true, items: {} },
   version: '1.20.4', loader: null, optifine: false, mods: false,
   resolution: 'auto', memory: 4, windowed: true, jvmOn: true, jvmArgs: DEFAULT_JVM,
   javaPath: '', snapshots: false, hideOnPlay: false, animations: true,
@@ -21,6 +24,8 @@ const bool = (v) => typeof v === 'boolean';
 const str = (max) => (v) => typeof v === 'string' && v.length <= max;
 // Только эти поля может менять интерфейс; профили и путь к Java меняются отдельными командами.
 const editable = {
+  lang: (v) => ['ru', 'en'].includes(v),
+  cosmetics: (v) => !!v && bool(v.enabled) && !!v.items && typeof v.items === 'object' && Object.entries(v.items).every(([slot, id]) => id === null || SLOTS[id] === slot),
   version: (v) => str(64)(v) && /^[\w.\- ]+$/.test(v) && !v.includes('..'),
   loader: (v) => [null, 'forge', 'fabric'].includes(v),
   optifine: bool, mods: bool, windowed: bool, jvmOn: bool, snapshots: bool, hideOnPlay: bool, animations: bool,
@@ -32,9 +37,9 @@ const editable = {
 };
 
 class Config {
-  constructor(dir) {
+  constructor(dir, lang) {
     this.file = path.join(dir, 'config.json');
-    this.data = defaults();
+    this.data = defaults(lang);
     try {
       const saved = JSON.parse(fs.readFileSync(this.file, 'utf8'));
       Object.assign(this.data, saved);

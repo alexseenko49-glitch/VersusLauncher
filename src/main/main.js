@@ -11,6 +11,8 @@ const { parseOptiFine, findOptiFine } = require('../core/loaders');
 const { Config, totalGb } = require('./config');
 const { Auth } = require('./auth');
 const mods = require('./mods');
+const cosmetics = require('../core/cosmetics');
+const i18n = require('../shared/i18n');
 
 const W = 1672;
 const H = 941;
@@ -19,9 +21,10 @@ if (SHOT) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'versus-
 
 const ROOT = process.env.VERSUS_ROOT || path.join(app.getPath('appData'), '.versuslauncher');
 const NEWS = 'https://launchercontent.mojang.com/v2/';
-const LINKS = /^https:\/\/((www|help|bugs|feedback)\.)?(minecraft\.net|mojang\.com|modrinth\.com|optifine\.net|microsoft\.com|xbox\.com|minecraftforge\.net|files\.minecraftforge\.net|fabricmc\.net)(\/|$)/;
+const LINKS = /^https:\/\/((www|help|bugs|feedback)\.)?(aka\.ms|youtube\.com|minecraft\.net|mojang\.com|modrinth\.com|optifine\.net|microsoft\.com|xbox\.com|minecraftforge\.net|files\.minecraftforge\.net|fabricmc\.net)(\/|$)/;
 
 let win;
+const t = (s) => i18n.translate(s, config.data.lang);
 let config;
 let auth;
 let job = null; // идёт установка: AbortController
@@ -61,7 +64,8 @@ function createWindow() {
 function takeShot() {
   win.webContents.once('did-finish-load', async () => {
     win.showInactive();
-    await new Promise((r) => setTimeout(r, 2500));
+    for (let i = 0; i < 100 && !(await win.webContents.executeJavaScript('!!window.shotReady')); i++) await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => setTimeout(r, 1500));
     const img = await win.webContents.capturePage();
     await fsp.writeFile(SHOT, img.toPNG());
     app.exit(0);
@@ -80,7 +84,7 @@ function onProgress(p) {
 function gameOptions(account) {
   const c = config.data;
   return {
-    root: ROOT, mc: c.version, loader: c.loader, optifine: c.optifine, mods: c.mods, gameDir: instanceDir(), account,
+    root: ROOT, mc: c.version, loader: c.loader, optifine: c.optifine, mods: c.mods, cosmetics: c.cosmetics, gameDir: instanceDir(), account,
     memoryMb: c.memory * 1024, jvmArgs: c.jvmOn ? c.jvmArgs : '', fullscreen: !c.windowed,
     resolution: c.resolution === 'auto' ? null : c.resolution.split('x').map(Number),
     javaPath: c.javaPath, launcherVersion: app.getVersion(),
@@ -155,7 +159,7 @@ function explain(log, code) {
 function openOptiFine() {
   const ses = session.fromPartition('optifine');
   const mc = config.data.version;
-  const child = new BrowserWindow({ parent: win, width: 1100, height: 760, autoHideMenuBar: true, title: `Скачай OptiFine для ${mc}`, webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false } });
+  const child = new BrowserWindow({ parent: win, width: 1100, height: 760, autoHideMenuBar: true, title: t(`Скачай OptiFine для ${mc}`), webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false } });
   child.on('page-title-updated', (e) => e.preventDefault());
   child.webContents.setWindowOpenHandler(({ url }) => (/^https:/.test(url)
     ? { action: 'allow', overrideBrowserWindowOptions: { parent: win, autoHideMenuBar: true, webPreferences: { session: ses, sandbox: true } } }
@@ -183,11 +187,20 @@ function openOptiFine() {
 
 // ---------- команды интерфейса ----------
 let newsCache;
-async function news() {
-  if (!newsCache) {
-    const { entries } = await core.getJson(`${NEWS}javaPatchNotes.json`);
-    newsCache = entries.map((e) => ({ title: e.title, version: e.version, type: e.type, date: e.date, text: e.shortText || '', image: e.image?.url ? new URL(e.image.url, NEWS).href : null, path: e.contentPath }));
+let newsTime = 0;
+const newsImage = (i) => (i?.url ? new URL(i.url, NEWS).href : null);
+/** Две официальные ленты: заметки о версиях и общие новости Minecraft. Обновляются раз в 5 минут. */
+async function news(force) {
+  if (newsCache && !force && Date.now() - newsTime < 300000) return newsCache;
+  const [notes, feed] = await Promise.allSettled([core.getJson(`${NEWS}javaPatchNotes.json`), core.getJson(`${NEWS}news.json`)]);
+  if (notes.status === 'rejected' && feed.status === 'rejected') {
+    if (newsCache) return newsCache;
+    throw notes.reason;
   }
+  const versions = (notes.value?.entries || []).map((e) => ({ kind: 'version', title: e.title, version: e.version, type: e.type, date: e.date, text: e.shortText || '', image: newsImage(e.image), path: e.contentPath }));
+  const other = (feed.value?.entries || []).map((e) => ({ kind: /java/i.test(e.category) ? 'java' : 'other', title: e.title, category: e.category, date: e.date, text: e.text || '', image: newsImage(e.newsPageImage || e.playPageImage), link: e.readMoreLink }));
+  newsCache = [...versions, ...other].sort((a, b) => new Date(b.date) - new Date(a.date));
+  newsTime = Date.now();
   return newsCache;
 }
 
@@ -200,12 +213,17 @@ const folders = {
 
 const commands = {
   state: () => ({ config: config.data, version: app.getVersion(), totalGb, root: ROOT, busy: !!job, running: !!proc, defaultJvm: game.DEFAULT_JVM }),
-  set: (p) => config.patch(p),
+  set: async (p) => {
+    config.patch(p);
+    // Мод перечитывает выбор на лету, поэтому обновляем файл, даже если игра уже запущена.
+    if (p.cosmetics) await cosmetics.writeConfig(instanceDir(), config.data.cosmetics);
+    return config.data;
+  },
   versions: async () => (await getManifest(ROOT)).versions.map((v) => ({ id: v.id, type: v.type, date: v.releaseTime })),
   installed: async (ids) => Object.fromEntries(await Promise.all([].concat(ids).slice(0, 2000).map(async (id) => [id, await game.isInstalled(ROOT, String(id))]))),
   news,
   article: async (p) => {
-    if (!(await news()).some((n) => n.path === p)) throw new Error('Новость не найдена.');
+    if (!(await news()).some((n) => n.path && n.path === p)) throw new Error('Новость не найдена.');
     return (await core.getJson(new URL(p, NEWS).href)).body;
   },
   'profile.save': (p) => { config.saveProfile(p); return config.data; },
@@ -214,7 +232,7 @@ const commands = {
     if (p?.type === 'microsoft') await auth.forget(p.uuid);
     return config.data; // папка с мирами остаётся на диске
   },
-  login: async () => { config.saveMicrosoft(await auth.login(win)); return config.data; },
+  login: async () => { config.saveMicrosoft(await auth.login(win, t('Вход в Microsoft'))); return config.data; },
   play,
   cancel: () => { job?.abort(); },
   stop: () => { proc?.stopByUser(); },
@@ -228,7 +246,7 @@ const commands = {
   link: (url) => { if (LINKS.test(url)) return shell.openExternal(url); throw new Error('Ссылка заблокирована.'); },
   'mods.list': () => mods.list(modsDir()),
   'mods.pick': async () => {
-    const r = await dialog.showOpenDialog(win, { title: 'Выбери моды', filters: [{ name: 'Моды', extensions: ['jar'] }], properties: ['openFile', 'multiSelections'] });
+    const r = await dialog.showOpenDialog(win, { title: t('Выбери моды'), filters: [{ name: t('Моды'), extensions: ['jar'] }], properties: ['openFile', 'multiSelections'] });
     if (!r.canceled) await mods.add(modsDir(), r.filePaths);
     return mods.list(modsDir());
   },
@@ -240,7 +258,7 @@ const commands = {
   'optifine.has': async () => !!(await findOptiFine(ROOT, config.data.version)),
   'optifine.get': () => openOptiFine(),
   'java.pick': async () => {
-    const r = await dialog.showOpenDialog(win, { title: 'Выбери javaw.exe', properties: ['openFile'], filters: process.platform === 'win32' ? [{ name: 'Java', extensions: ['exe'] }] : [] });
+    const r = await dialog.showOpenDialog(win, { title: t('Выбери javaw.exe'), properties: ['openFile'], filters: process.platform === 'win32' ? [{ name: 'Java', extensions: ['exe'] }] : [] });
     if (!r.canceled) {
       if (!/^javaw?(\.exe)?$/i.test(path.basename(r.filePaths[0]))) throw new Error('Нужен файл javaw.exe или java.exe.');
       config.data.javaPath = r.filePaths[0];
@@ -270,7 +288,8 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', () => { if (win) { win.show(); if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
     core.setFetch((url, o) => net.fetch(url, o));
-    config = new Config(app.getPath('userData'));
+    const lang = SHOT ? process.env.VERSUS_LANG || 'ru' : /^(ru|uk|be|kk)/i.test(app.getLocale()) ? 'ru' : 'en';
+    config = new Config(app.getPath('userData'), lang);
     auth = new Auth(app.getPath('userData'), (url, o) => net.fetch(url, o));
     createWindow();
   });

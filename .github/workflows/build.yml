@@ -9,11 +9,38 @@ permissions:
   contents: read
 
 jobs:
+  mod:
+    name: Мод косметики
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+      - run: gradle build --console=plain
+        working-directory: mod
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cosmetics-mod
+          path: src/cosmetics/*.jar
+          if-no-files-found: error
+          retention-days: 7
+
   windows:
+    needs: mod
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: cosmetics-mod
+          path: src/cosmetics
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -26,16 +53,19 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
-      - name: Запустить собранный лаунчер и снять экран
+      - name: Запустить собранный лаунчер и снять экраны
         shell: pwsh
         run: |
-          $env:VERSUS_SHOT = "$PWD\dist\screenshot.png"
-          $p = Start-Process "dist\win-unpacked\VersusLauncher.exe" -PassThru
-          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Лаунчер не ответил" }
-          if (-not (Test-Path $env:VERSUS_SHOT)) { throw "Интерфейс не открылся" }
+          foreach ($scene in "shot", "cosmetics") {
+            $env:VERSUS_SCENE = $scene
+            $env:VERSUS_SHOT = "$PWD\dist\screenshot-$scene.png"
+            $p = Start-Process "dist\win-unpacked\VersusLauncher.exe" -PassThru
+            if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Лаунчер не ответил" }
+            if (-not (Test-Path $env:VERSUS_SHOT)) { throw "Интерфейс не открылся: $scene" }
+          }
 
-      - name: Запустить Minecraft через ядро лаунчера
-        run: node scripts/smoke-game.js 1.20.4 fabric
+      - name: Запустить Minecraft с косметикой через ядро лаунчера
+        run: node scripts/smoke-game.js 1.21.11 fabric
 
       - uses: actions/upload-artifact@v4
         with:
@@ -45,4 +75,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: screenshot
-          path: dist/screenshot.png
+          path: dist/screenshot-*.png

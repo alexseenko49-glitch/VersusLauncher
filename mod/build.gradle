@@ -1,0 +1,46 @@
+plugins {
+    id 'fabric-loom' version '1.13.6' apply false
+}
+
+// Одна сборка на каждую группу версий с одинаковым способом рисования.
+def groups = [
+    mc1165 : [mc: '1.16.5',  java: 8,  range: '>=1.16.5 <1.17'],
+    // Исходники те же, но у конструктора рендера игрока другая сигнатура — нужна своя привязка.
+    mc1170 : [mc: '1.17.1',  java: 16, range: '>=1.17 <1.19.3', src: 'mc1165'],
+    mc1193 : [mc: '1.19.3',  java: 17, range: '>=1.19.3 <1.21'],
+    mc1210 : [mc: '1.21.1',  java: 21, range: '>=1.21 <1.21.2'],
+    mc1212 : [mc: '1.21.3',  java: 21, range: '>=1.21.2 <1.21.9'],
+    mc1219 : [mc: '1.21.10', java: 21, range: '>=1.21.9 <1.21.11'],
+    mc12111: [mc: '1.21.11', java: 21, range: '>=1.21.11 <1.22'],
+]
+
+subprojects {
+    def g = groups[name]
+    apply plugin: 'fabric-loom'
+    version = mod_version
+    base { archivesName = "versus-cosmetics-${project.name}" }
+
+    dependencies {
+        minecraft "com.mojang:minecraft:${g.mc}"
+        mappings loom.officialMojangMappings()
+        modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+    }
+    sourceSets.main {
+        java.srcDirs = ["$rootDir/${g.src ?: project.name}/src", "$rootDir/common/java"]
+        resources.srcDirs = ["$rootDir/common/resources"]
+    }
+    processResources {
+        inputs.properties(range: g.range, version: mod_version, java: g.java)
+        filesMatching(['fabric.mod.json', 'versus-cosmetics.mixins.json']) {
+            expand(range: g.range, version: mod_version, java: g.java)
+        }
+    }
+    tasks.withType(JavaCompile).configureEach {
+        options.release = g.java
+        options.encoding = 'UTF-8'
+    }
+    tasks.named('remapJar') {
+        archiveVersion = ''
+        destinationDirectory = file("$rootDir/../src/cosmetics")
+    }
+}

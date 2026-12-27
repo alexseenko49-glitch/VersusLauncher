@@ -32,11 +32,11 @@ class Auth {
     await fsp.writeFile(this.file, safeStorage.encryptString(JSON.stringify(this.tokens)));
   }
 
-  askCode(parent) {
+  askCode(parent, title) {
     const q = new URLSearchParams({ client_id: CLIENT_ID, response_type: 'code', redirect_uri: REDIRECT, scope: SCOPE, prompt: 'select_account' });
     return new Promise((resolve, reject) => {
       const win = new BrowserWindow({
-        parent, modal: true, width: 520, height: 680, autoHideMenuBar: true, title: 'Вход в Microsoft', backgroundColor: '#ffffff',
+        parent, modal: true, width: 520, height: 680, autoHideMenuBar: true, title, backgroundColor: '#ffffff',
         webPreferences: { partition: PARTITION, sandbox: true, contextIsolation: true, nodeIntegration: false },
       });
       let done = false;
@@ -106,8 +106,8 @@ class Auth {
     return { uuid: p.id, nick: p.name, skin };
   }
 
-  async login(parent) {
-    const code = await this.askCode(parent);
+  async login(parent, title) {
+    const code = await this.askCode(parent, title);
     return this.exchange({ grant_type: 'authorization_code', code });
   }
 

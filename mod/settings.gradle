@@ -1,0 +1,9 @@
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+rootProject.name = 'versus-cosmetics'
+include 'mc1165', 'mc1170', 'mc1193', 'mc1210', 'mc1212', 'mc1219', 'mc12111'

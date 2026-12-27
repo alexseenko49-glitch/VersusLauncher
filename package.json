@@ -1,13 +1,14 @@
 {
   "name": "versuslauncher",
   "productName": "VersusLauncher",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "VersusLauncher — быстрый и удобный лаунчер для Minecraft: Java Edition",
   "author": "VersusLauncher",
   "private": true,
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
+    "mod": "node scripts/make-cosmetics.js && cd mod && gradle build",
     "test": "node --test",
     "dist": "electron-builder --win --publish never"
   },
