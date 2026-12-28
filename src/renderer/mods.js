@@ -10,6 +10,11 @@
     cats: [['vanilla-like', 'Как в оригинале'], ['realistic', 'Реализм'], ['simplistic', 'Минимализм'], ['themed', 'Тематические'], ['tweaks', 'Улучшения'], ['16x', '16x'], ['32x', '32x'], ['64x', '64x'], ['128x', '128x'], ['256x', '256x'], ['512x+', '512x+'], ['gui', 'Интерфейс'], ['blocks', 'Блоки'], ['items', 'Предметы'], ['entities', 'Существа'], ['environment', 'Небо и природа'], ['combat', 'Для PvP'], ['decoration', 'Декор'], ['audio', 'Звуки'], ['fonts', 'Шрифты'], ['cursed', 'Странные']],
   };
 
+  const SHADER = {
+    page: 'shaders', ext: 'zip', icon: 'sun', title: 'Каталог шейдеров', mine: 'Мои шейдеры', hint: 'Название шейдера, например Complementary', drop: 'Перетащи сюда свои шейдеры (.zip)', wrong: 'Нужны файлы .zip', link: 'shader', isShader: true,
+    cats: [['potato', 'Для слабых ПК'], ['low', 'Лёгкие'], ['medium', 'Средние'], ['high', 'Тяжёлые'], ['screenshot', 'Для скриншотов'], ['vanilla-like', 'Как в оригинале'], ['semi-realistic', 'Полуреализм'], ['realistic', 'Реализм'], ['fantasy', 'Фэнтези'], ['cartoon', 'Мультяшные'], ['shadows', 'Тени'], ['reflections', 'Отражения'], ['atmosphere', 'Небо и туман'], ['bloom', 'Свечение'], ['colored-lighting', 'Цветной свет'], ['foliage', 'Растения'], ['path-tracing', 'Трассировка лучей'], ['cursed', 'Странные']],
+  };
+
 function catalog(K) {
   const SORTS = [['downloads', 'Популярные'], ['relevance', 'По совпадению'], ['follows', 'Любимые'], ['updated', 'Недавно обновлённые'], ['newest', 'Новые']];
   const CATS = K.cats;
@@ -32,11 +37,12 @@ function catalog(K) {
   let buildId = null; // null — обычная игра, иначе моды ставятся в сборку
   const cur = () => cfg.builds.find((b) => b.id === buildId) || null;
   const mc = () => (cur() || cfg).version;
-  const active = () => K.isPack || !!(cur() || cfg).loader && (!!cur() || cfg.mods);
+  const active = () => K.isPack || (K.isShader && !cur() && cfg.optifine) || !!(cur() || cfg).loader && (!!cur() || cfg.mods);
   const loader = () => (cur() || cfg).loader || (atLeast(mc(), '1.14') ? 'fabric' : 'forge');
-  const about = () => (K.isPack ? `Minecraft ${mc()}` : `Minecraft ${mc()} · ${loaderName()}`);
+  const about = () => (K.isPack ? `Minecraft ${mc()}` : K.isShader ? `Minecraft ${mc()} · ${engine()}` : `Minecraft ${mc()} · ${loaderName()}`);
+  const engine = () => (!cur() && cfg.optifine && loader() !== 'fabric' ? 'OptiFine' : 'Iris');
   const loaderName = () => (loader() === 'forge' ? 'Forge' : 'Fabric');
-  const target = () => `${buildId}-${mc()}-${K.isPack ? 'pack' : loader()}`;
+  const target = () => `${buildId}-${mc()}-${K.isPack ? 'pack' : K.isShader ? engine() : loader()}`;
   const num = (n) => n.toLocaleString(cfg.lang === 'en' ? 'en-US' : 'ru-RU');
   const picture = (m) => (m.icon ? el('img', { src: m.icon, alt: '', loading: 'lazy' }) : el('i', { class: 'ph', html: icon(K.icon) }));
 
@@ -44,8 +50,8 @@ function catalog(K) {
   async function activate() {
     if (active()) return;
     const b = cur();
-    if (b) { cfg = (await call('builds.save', { ...b, loader: loader() })).config; toast(`Включил ${loaderName()}: без загрузчика моды не работают.`); drawTop(); } else {
-      if (!cfg.loader) toast(`Включил ${loaderName()}: без загрузчика моды не работают.`);
+    if (b) { cfg = (await call('builds.save', { ...b, loader: loader() })).config; toast(K.isShader ? 'Включил Fabric: он нужен шейдерам.' : `Включил ${loaderName()}: без загрузчика моды не работают.`); drawTop(); } else {
+      if (!cfg.loader) toast(K.isShader ? 'Включил Fabric: он нужен шейдерам.' : `Включил ${loaderName()}: без загрузчика моды не работают.`);
       await set({ loader: loader(), mods: true, ...(loader() === 'fabric' && { optifine: false }) });
     }
   }
@@ -87,8 +93,14 @@ function catalog(K) {
     working.add(key);
     try {
       drawResults();
+      if (K.isShader && loader() === 'forge' && engine() === 'Iris') throw new Error('Сейчас включён Forge. Шейдерам нужен Fabric или OptiFine.');
       await activate();
       const done = await call(`${K.page}.install`, { build, id: m.id });
+      if (K.isShader) {
+        if (done.added.length) toast(`Поставил всё нужное для шейдеров: ${done.added.join(', ')}.`);
+        toast(`${done.title} установлен и включён.`);
+        return;
+      }
       if (K.isPack) {
         toast(done.enabled ? `${done.title} установлен и включён.` : `${done.title} установлен. Включи его в настройках игры: «Наборы ресурсов».`);
         if (done.needs.length) toast(`Этому ресурспаку нужны моды: ${done.needs.join(', ')}.`, 'error');
@@ -177,9 +189,10 @@ function catalog(K) {
       await refreshInstalled();
     }));
     box.replaceChildren(...[
-      installed.length > 0 && !active() && el('div', { class: 'notice' }, el('span', {}, 'Моды выключены, игра запустится без них.'), btn('Включить моды', guard(async () => { await activate(); await refreshInstalled(); }))),
+      installed.length > 0 && !active() && el('div', { class: 'notice' }, el('span', {}, K.isShader ? 'Шейдерам нужен Fabric, сейчас он выключен.' : 'Моды выключены, игра запустится без них.'), btn(K.isShader ? 'Включить Fabric' : 'Включить моды', guard(async () => { await activate(); await refreshInstalled(); }))),
       el('div', { class: 'row', style: 'margin-bottom:14px' }, btn('Добавить файл', guard(async () => { if (await call(`${K.page}.pick`, { build: buildId })) await activate(); await refreshInstalled(); })), btn('Открыть папку', guard(() => call('folder', { kind: K.page, build: buildId })))),
       drop,
+      K.isShader && installed.length > 0 && el('p', { class: 'tip' }, 'Работает один шейдер. Если игра тормозит, выбери вариант полегче или выключи его.'),
       K.isPack && installed.length > 1 && el('p', { class: 'tip' }, 'Верхние ресурспаки перекрывают нижние.'),
       ...(installed.length ? installed.map((m, n) => el('div', { class: 'mod' }, picture(m), el('div', {}, el('b', {}, m.name), el('small', {}, m.enabled ? 'Включён' : 'Выключен')),
         K.isPack && m.enabled && n > 0 && btn('Выше', act('packs.up', m)),
@@ -217,10 +230,14 @@ function catalog(K) {
 
   const mods = catalog(MOD);
   const packs = catalog(PACK);
+  const shaders = catalog(SHADER);
   window.renderMods = mods.render;
   window.openMods = mods.open;
   window.modsReady = mods.ready;
   window.renderPacks = packs.render;
   window.openPacks = packs.open;
   window.packsReady = packs.ready;
+  window.renderShaders = shaders.render;
+  window.openShaders = shaders.open;
+  window.shadersReady = shaders.ready;
 })();

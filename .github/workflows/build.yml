@@ -56,7 +56,7 @@ jobs:
       - name: Запустить собранный лаунчер и снять экраны
         shell: pwsh
         run: |
-          foreach ($scene in "shot", "cosmetics", "mods", "builds") {
+          foreach ($scene in "shot", "cosmetics", "mods", "builds", "home", "shaders", "player") {
             $env:VERSUS_SCENE = $scene
             $env:VERSUS_SHOT = "$PWD\dist\screenshot-$scene.png"
             $p = Start-Process "dist\win-unpacked\VersusLauncher.exe" -PassThru

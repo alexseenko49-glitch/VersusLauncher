@@ -18,6 +18,7 @@ const defaults = (lang = 'ru') => ({
   javaPath: '', snapshots: false, hideOnPlay: false, animations: true,
   termsAccepted: false, tutorialDone: false, offlineNoticeHidden: false,
   builds: [], buildId: null, friends: [], myServer: '',
+  theme: 'new', tracks: [], player: { volume: 0.7, shuffle: false, repeat: 'all', overlay: true, pos: null },
   profileId: 'default',
   profiles: [{ id: 'default', name: 'Default', type: 'offline', nick: `Player${100 + crypto.randomInt(900)}` }],
 });
@@ -35,7 +36,11 @@ function upgradeCosmetics(c) {
   return { ...defaults().cosmetics, ...c, items };
 }
 
+const goodPlayer = (v) => isObject(v) && typeof v.volume === 'number' && v.volume >= 0 && v.volume <= 1 && bool(v.shuffle) && bool(v.overlay) && ['off', 'all', 'one'].includes(v.repeat) && (v.pos === null || (Array.isArray(v.pos) && v.pos.length === 2 && v.pos.every(Number.isInteger)));
+
 const editable = {
+  theme: (v) => ['new', 'classic'].includes(v),
+  player: goodPlayer,
   lang: (v) => ['ru', 'en'].includes(v),
   cosmetics: (v) => isObject(v) && bool(v.enabled) && goodItems(v.items) && goodHues(v.hues) && [0.5, 1, 2].includes(v.speed) && Array.isArray(v.outfits) && v.outfits.length <= 12 && v.outfits.every(goodOutfit),
   version: (v) => str(64)(v) && /^[\w.\- ]+$/.test(v) && !v.includes('..'),
@@ -59,6 +64,8 @@ class Config {
       this.data.cosmetics = upgradeCosmetics(this.data.cosmetics);
       if (!Array.isArray(this.data.builds)) this.data.builds = [];
       if (!Array.isArray(this.data.friends)) this.data.friends = [];
+      if (!Array.isArray(this.data.tracks)) this.data.tracks = [];
+      if (!goodPlayer(this.data.player)) this.data.player = defaults().player;
       if (!Array.isArray(this.data.profiles) || !this.data.profiles.length) this.data.profiles = defaults().profiles;
     } catch (e) {
       // Повреждённый файл сохраняем рядом, а не затираем.

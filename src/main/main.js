@@ -18,6 +18,9 @@ const { Friends } = require('./friends');
 const { parseAddress } = require('../core/server');
 const mods = require('./mods');
 const packs = require('./packs');
+const shaders = require('./shaders');
+const { Music, TYPES } = require('./music');
+const { Overlay } = require('./overlay');
 const cosmetics = require('../core/cosmetics');
 const i18n = require('../shared/i18n');
 
@@ -37,6 +40,8 @@ let auth;
 let builds;
 let library;
 let friends;
+let music;
+let overlay;
 let job = null; // идёт установка: AbortController
 let proc = null; // запущенная игра
 let runningDir = null; // папка, из которой она запущена
@@ -55,10 +60,11 @@ function target(id) {
 }
 
 // Картинки сборок и фон отдаём интерфейсу через свой протокол — доступа к остальным файлам у него нет.
-protocol.registerSchemesAsPrivileged([{ scheme: 'versus-file', privileges: { standard: true, secure: true, corsEnabled: true, supportFetchAPI: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: 'versus-file', privileges: { standard: true, secure: true, corsEnabled: true, supportFetchAPI: true, stream: true } }]);
 async function serveFile(req) {
   const u = new URL(req.url);
   const parts = u.pathname.split('/').filter(Boolean);
+  if (u.host === 'music') return music.serve(parts[0] || '', req.headers.get('range'));
   const shot = () => library.shotPath(parts[0], decodeURIComponent(parts[1] || '')).catch(() => null);
   const file = u.host === 'shot' ? await shot() : u.host === 'art' && parts.length && parts.every((x) => /^[\w.-]+$/.test(x) && !x.includes('..')) ? path.join(art.artDir(ROOT), ...parts) : builds.resolve(u.host, parts);
   const none = () => new Response(null, { status: 404 });
@@ -81,10 +87,11 @@ function createWindow() {
     width: Math.round(W * k), height: Math.round(H * k), minWidth: 836, minHeight: 471,
     useContentSize: true, frame: false, show: false, backgroundColor: '#12131c', title: 'VersusLauncher', enableLargerThanScreen: !!SHOT,
     icon: path.join(__dirname, '../renderer/assets/icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required', sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   win.removeMenu();
   win.on('resize', fitZoom);
+  win.on('closed', () => overlay.destroy());
   win.on('maximize', () => send('window', { maximized: true }));
   win.on('unmaximize', () => send('window', { maximized: false }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -177,6 +184,7 @@ async function play({ deep = false, build = null, join = null } = {}) {
   proc = game.launch(plan, { onLog: (s) => { out.write(s); tail = (tail + s).slice(-20000); } });
   proc.stopByUser = () => { killed = true; proc.kill(); };
   send('game', { state: 'running' });
+  overlay.setGame(true);
   if (config.data.hideOnPlay) win.hide();
   const finish = (code, err) => {
     if (finished) return;
@@ -185,6 +193,7 @@ async function play({ deep = false, build = null, join = null } = {}) {
     count();
     out.end();
     proc = null;
+    overlay.setGame(false);
     if (!win.isDestroyed()) win.show();
     send('game', { state: 'idle', crash: (code || err) && !killed ? explain(err ? err.message : tail, code) : null });
   };
@@ -240,6 +249,8 @@ function openOptiFine() {
 const inGame = (x) => !!proc && runningDir === x.dir;
 const closed = (x) => { if (inGame(x)) throw new Error('Сначала закрой игру или поменяй ресурспаки в её настройках.'); };
 
+const closedShaders = () => { throw new Error('Сначала закрой игру или поменяй шейдеры в её настройках видео.'); };
+
 let newsCache;
 let newsTime = 0;
 const newsImage = (i) => (i?.url ? new URL(i.url, NEWS).href : null);
@@ -262,6 +273,7 @@ const folders = {
   game: (x) => x.dir,
   mods: (x) => x.modsDir,
   packs: (x) => packs.folder(x.dir),
+  shaders: (x) => shaders.folder(x.dir),
   root: () => ROOT,
   logs: () => path.join(ROOT, 'logs'),
 };
@@ -269,8 +281,10 @@ const folders = {
 const commands = {
   state: () => ({ config: config.data, version: app.getVersion(), totalGb, root: ROOT, busy: !!job, running: !!proc, defaultJvm: game.DEFAULT_JVM }),
   set: async (p) => {
+    const { pos } = config.data.player; // место мини-плеера знает только главный процесс
     config.patch(p);
     // Мод перечитывает выбор на лету, поэтому обновляем файл, даже если игра уже запущена.
+    if (p.player) { config.data.player = { ...p.player, pos }; config.save(); overlay.update(); }
     if (p.cosmetics) await cosmetics.writeConfig(proc ? runningDir : instanceDir(), config.data.cosmetics);
     return config.data;
   },
@@ -326,6 +340,26 @@ const commands = {
     if (!r.canceled) await packs.add(x.dir, r.filePaths, x.version, !inGame(x));
     return r.canceled ? 0 : r.filePaths.length;
   },
+  'shaders.list': (a) => shaders.list(target(a?.build)),
+  'shaders.search': (q) => { const x = target(q?.build); return mods.search(q || {}, x.version, shaders.engine(x) || 'iris'); },
+  'shaders.install': ({ build, id }) => { const x = target(build); if (inGame(x)) closedShaders(); return shaders.install(x, id, true); },
+  'shaders.toggle': ({ build, file }) => { const x = target(build); if (inGame(x)) closedShaders(); return shaders.toggle(x, file); },
+  'shaders.remove': ({ build, file }) => { const x = target(build); if (inGame(x)) closedShaders(); return shaders.remove(x, file, (p) => shell.trashItem(p)); },
+  'shaders.add': ({ build, paths }) => { const x = target(build); return shaders.add(x, paths, !inGame(x)); },
+  'shaders.pick': async (a) => {
+    const x = target(a?.build);
+    const r = await dialog.showOpenDialog(win, { title: t('Выбери шейдеры'), filters: [{ name: t('Шейдеры'), extensions: ['zip'] }], properties: ['openFile', 'multiSelections'] });
+    if (!r.canceled) await shaders.add(x, r.filePaths, !inGame(x));
+    return r.canceled ? 0 : r.filePaths.length;
+  },
+  'music.pick': async () => {
+    const r = await dialog.showOpenDialog(win, { title: t('Выбери музыку'), filters: [{ name: t('Музыка'), extensions: Object.keys(TYPES).map((x) => x.slice(1)) }], properties: ['openFile', 'multiSelections'] });
+    const added = r.canceled ? 0 : await music.add(r.filePaths);
+    return { added, config: config.data };
+  },
+  'music.add': async (paths) => ({ added: await music.add(paths), config: config.data }),
+  'music.remove': async (id) => { await music.remove(id); return config.data; },
+  'music.state': (s) => { overlay.setState(s ? { title: String(s.title).slice(0, 120), artist: String(s.artist || '').slice(0, 120), cover: music.tracks.some((x) => x.cover && x.cover === s.cover) ? s.cover : null, playing: !!s.playing, time: +s.time || 0, duration: +s.duration || 0 } : null); },
   'builds.save': async (p) => ({ build: await builds.save(p || {}), config: config.data }),
   'builds.migrate': ({ id, from }) => builds.migrate(id, from),
   'builds.remove': async (id) => {
@@ -425,6 +459,8 @@ if (!app.requestSingleInstanceLock()) {
     auth = new Auth(app.getPath('userData'), (url, o) => net.fetch(url, o));
     builds = new Builds(config, ROOT);
     friends = new Friends(config);
+    music = new Music(config, ROOT);
+    overlay = new Overlay(config, (cmd) => send('player', cmd));
     library = new Library(() => [{ id: 'main', name: '', dir: instanceDir() }, ...config.data.builds.map((b) => ({ id: b.id, name: b.name, dir: builds.folder(b.id) }))], ROOT);
     protocol.handle('versus-file', serveFile);
     createWindow();

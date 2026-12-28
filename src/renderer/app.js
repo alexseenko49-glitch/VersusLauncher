@@ -69,8 +69,8 @@ function face(node, p) {
 }
 
 // ---------- страницы ----------
-const NAV = ['home', 'profiles', 'builds', 'mods', 'packs', 'cosmetics', 'gallery', 'friends', 'settings', 'about'];
-const pages = { home() {}, profiles: renderProfiles, cosmetics: () => window.renderCosmetics(), mods: () => window.renderMods(), packs: () => window.renderPacks(), builds: () => window.renderBuilds(), gallery: () => window.renderGallery(), friends: () => window.renderFriends(), settings: renderSettings, about: renderAbout, news: renderNews };
+const NAV = ['home', 'profiles', 'builds', 'mods', 'packs', 'shaders', 'cosmetics', 'gallery', 'friends', 'player', 'settings', 'about'];
+const pages = { home() {}, profiles: renderProfiles, cosmetics: () => window.renderCosmetics(), mods: () => window.renderMods(), packs: () => window.renderPacks(), shaders: () => window.renderShaders(), player: () => window.renderPlayer(), builds: () => window.renderBuilds(), gallery: () => window.renderGallery(), friends: () => window.renderFriends(), settings: renderSettings, about: renderAbout, news: renderNews };
 let page = 'home';
 function go(name) {
   page = name;
@@ -81,7 +81,16 @@ function go(name) {
   $$('#nav button').forEach((b, n) => b.classList.toggle('on', n === i));
   const pill = $('.nav-pill');
   pill.style.opacity = i < 0 ? 0 : 1;
-  if (i >= 0) pill.style.transform = `translateY(${i * 59}px)`;
+  if (i >= 0) placePill();
+}
+
+/** Подсветку ставим по самой кнопке: у нового и классического интерфейса разная раскладка. */
+function placePill() {
+  const b = $('#nav button.on');
+  if (!b) return;
+  const pill = $('.nav-pill');
+  pill.style.transform = `translateY(${b.offsetTop}px)`;
+  pill.style.height = `${b.offsetHeight}px`;
 }
 
 // ---------- выпадающие списки ----------
@@ -144,6 +153,7 @@ function memOptions() {
   return list.sort((a, b) => a - b).map((n) => [n, `${n} ГБ`]);
 }
 
+let shownNeo = false;
 function render() {
   applyLang();
   const p = profile();
@@ -163,6 +173,7 @@ function render() {
   $('#cOptifine').checked = cfg.optifine;
   document.body.classList.toggle('calm', !cfg.animations || !!SHOT);
   document.body.classList.toggle('shot', !!SHOT);
+  if (document.body.classList.toggle('neo', cfg.theme !== 'classic') !== shownNeo) { shownNeo = !shownNeo; placePill(); setTimeout(placePill, 60); }
   renderNewsCard();
   renderStatus();
   if (page !== 'home') pages[page]();
@@ -413,6 +424,8 @@ function renderProfiles() {
   );
 }
 
+const themeButtons = () => el('div', { class: 'langs' }, [['new', 'Новый'], ['classic', 'Классический']].map(([id, name]) => btn(name, guard(() => set({ theme: id })), cfg.theme === id ? 'sel' : '')));
+
 function renderSettings() {
   const row = (title, text, ...acts) => el('div', { class: 'set' }, el('div', {}, el('b', {}, title), el('small', {}, text)), el('div', { class: 'acts' }, acts));
   const sw = (key) => el('button', { class: `sw${cfg[key] ? ' on' : ''}`, role: 'switch', 'aria-checked': String(cfg[key]), onclick: guard(async (e) => {
@@ -425,6 +438,7 @@ function renderSettings() {
   $('#settings').replaceChildren(
     el('h2', {}, 'Настройки'), el('p', { class: 'lead' }, 'Память, разрешение и моды настраиваются на главной.'),
     row('Язык', 'Язык лаунчера. Язык игры меняется в самой игре.', langButtons()),
+    row('Интерфейс', 'Новый или классический, как на первом макете.', themeButtons()),
     row('Косметика', 'Показывать выбранную косметику в игре.', cosSwitch, btn('Выбрать', () => go('cosmetics'))),
     row('Скрывать лаунчер во время игры', 'Окно вернётся, когда игра закроется.', sw('hideOnPlay')),
     row('Показывать снапшоты', 'Тестовые версии появятся в полном списке и новостях.', sw('snapshots')),
@@ -513,7 +527,7 @@ function applyLang() {
   shownLang = cfg.lang;
   document.documentElement.lang = cfg.lang;
   if (!originals.size) {
-    const skip = '#profiles,#gallery,#friends,#builds,#mods,#packs,#cosmetics,#settings,#about,#news,#modal,#tour,#tip,#toasts,.menu,.status,#newsBody,script';
+    const skip = '#profiles,#gallery,#friends,#builds,#mods,#packs,#shaders,#player,#mini,#cosmetics,#settings,#about,#news,#modal,#tour,#tip,#toasts,.menu,.status,#newsBody,script';
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) { const n = walk.currentNode; if (/[а-яё]/i.test(n.data) && !n.parentElement.closest(skip)) originals.set(n, n.data); }
   }
@@ -605,7 +619,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   wire();
   render();
   go('home');
+  window.redrawPlayer();
   if (SHOT) {
+    if (SHOT === 'shot') { cfg.theme = 'classic'; render(); }
+    if (SHOT === 'player') { cfg.tracks = [['1', 'Sunset Ride', 'Versus Band'], ['2', 'Блоки и звёзды', 'Кубический оркестр'], ['3', 'Night Cave', '']].map(([id, title, artist]) => ({ id, title, artist, file: 'x', cover: null })); go('player'); }
     if (SHOT === 'shot') toggleMenu('#verSelect', '#verMenu'); // ровно сцена с макета
     if (SHOT === 'cosmetics') {
       Object.assign(cfg, { version: '1.21.11', loader: 'fabric', cosmetics: { ...cfg.cosmetics, items: { back: ['angel-wings'], pet: ['chess-knight', 'mini-chests', 'cat'], head: ['halo'] } } });
@@ -615,6 +632,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (SHOT === 'builds') { window.demoBuilds(); render(); go('builds'); await window.buildsReady(); }
     if (SHOT === 'mods') { Object.assign(cfg, { version: '1.21.11', loader: 'fabric', mods: true }); render(); go('mods'); await window.modsReady(); }
     if (SHOT === 'packs') { cfg.version = '1.21.11'; render(); go('packs'); await window.packsReady(); }
+    if (SHOT === 'shaders') { Object.assign(cfg, { version: '1.21.11', loader: 'fabric', mods: true }); render(); go('shaders'); await window.shadersReady(); }
     window.shotReady = true;
     return;
   }

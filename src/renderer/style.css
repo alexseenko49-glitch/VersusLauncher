@@ -26,12 +26,13 @@ svg{display:block}
 .brand{position:absolute;left:27.5px;top:96px;font:700 25.6px/34px Hanken,sans-serif;letter-spacing:0;white-space:nowrap}
 .brand b,.hero h1 b{color:var(--acc);font-weight:700}
 .slogan{position:absolute;left:28px;top:138px;font-size:12.9px;line-height:18px;color:#b9b2d6;white-space:nowrap}
-nav button{position:absolute;left:0;width:227px;height:62px;padding:2px 0 0 85px;font-size:19.1px;color:var(--dim);transition:color .2s}
-nav button svg{position:absolute;left:31px;top:15px;width:32px;height:32px;transition:transform .35s var(--ease)}
+nav button{position:absolute;left:0;width:227px;height:50px;padding:0 0 0 85px;font-size:19.1px;color:var(--dim);transition:color .2s}
+nav button svg{position:absolute;left:33px;top:11px;width:28px;height:28px;transition:transform .35s var(--ease)}
 nav button:hover{color:#d6cdf3}nav button:hover svg{transform:scale(1.1)}
 nav button.on{color:#fff}
-nav button:nth-of-type(1){top:193px}nav button:nth-of-type(2){top:252px}nav button:nth-of-type(3){top:311px}nav button:nth-of-type(4){top:370px}nav button:nth-of-type(5){top:429px}nav button:nth-of-type(6){top:488px}nav button:nth-of-type(7){top:547px}nav button:nth-of-type(8){top:606px}nav button:nth-of-type(9){top:665px}nav button:nth-of-type(10){top:724px}
-.nav-pill{position:absolute;left:0;top:191px;width:227px;height:67px;border-radius:0 9px 9px 0;border:1px solid #50309a;border-left:0;background:linear-gradient(90deg,#4f2b9f,#41257e 50%,#33235d);transition:transform .45s var(--ease),opacity .3s}
+nav button:nth-of-type(1){top:191px}nav button:nth-of-type(2){top:241px}nav button:nth-of-type(3){top:291px}nav button:nth-of-type(4){top:341px}nav button:nth-of-type(5){top:391px}nav button:nth-of-type(6){top:441px}nav button:nth-of-type(7){top:491px}nav button:nth-of-type(8){top:541px}nav button:nth-of-type(9){top:591px}nav button:nth-of-type(10){top:641px}nav button:nth-of-type(11){top:691px}nav button:nth-of-type(12){top:741px}
+.nav-label{display:none}
+.nav-pill{position:absolute;left:0;top:0;width:227px;height:50px;border-radius:0 9px 9px 0;border:1px solid #50309a;border-left:0;background:linear-gradient(90deg,#4f2b9f,#41257e 50%,#33235d);transition:transform .45s var(--ease),opacity .3s}
 .nav-pill:before{content:"";position:absolute;left:0;top:-1px;bottom:-1px;width:6px;background:#9a61fb}
 .ver{position:absolute;left:17px;bottom:31px;width:210px;height:77px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:#a779f5;font-size:16px;line-height:23px;padding:2px 0 0 64px;transition:border-color .2s,background .2s}
 .ver span{font-size:15.6px}.ver:hover{border-color:#54408f;background:#242036}
@@ -326,3 +327,62 @@ select{height:46px;padding:0 38px 0 14px;border-radius:9px;border:1.500px solid 
 .friend span{line-height:23px;overflow:hidden;text-overflow:ellipsis}
 
 .catalog .tip{color:var(--dim);font-size:15px;margin:0 0 10px}.catalog .mine .mod .btn{flex:none}
+
+/* плеер */
+.ctl{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#cfc5ea;transition:background .2s,color .2s,transform .15s;flex:none}.ctl:hover{background:#ffffff17;color:#fff}.ctl:active{transform:scale(.92)}.ctl svg{width:19px;height:19px;fill:currentColor}
+.ctl.lit{color:#c78bff}.ctl.off:hover{background:#c4314b;color:#fff}
+.ctl.main{width:68px;height:68px;color:#fff;background:linear-gradient(135deg,#7c5cff,#d05cff);box-shadow:0 10px 30px #9a5cff66}.ctl.main:hover{filter:brightness(1.12)}.ctl.main svg{width:26px;height:26px}
+#player{display:grid;grid-template-columns:minmax(430px,36%) 1fr;gap:26px;padding:26px 36px 28px 40px}
+.now{display:flex;flex-direction:column;align-items:center;padding:26px 34px;border-radius:18px;border:1px solid #302b45;background:linear-gradient(180deg,#241d40,#191725 70%);min-height:0;overflow-y:auto}
+.disc{width:230px;height:230px;border-radius:50%;box-shadow:0 18px 50px #000a,inset 0 0 0 7px #ffffff14;position:relative;flex:none;animation:turn 14s linear infinite paused}.disc.spin{animation-play-state:running}.disc:after{content:"";position:absolute;inset:0;margin:auto;width:46px;height:46px;border-radius:50%;background:#191725;box-shadow:0 0 0 5px #ffffff26}@keyframes turn{to{transform:rotate(360deg)}}
+.now h3{font:500 25px/32px Roboto;margin-top:22px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.now p{color:var(--dim);font-size:17px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wave{width:100%;height:58px;margin:12px 0 8px}
+.bar1{appearance:none;width:100%;height:6px;border-radius:3px;background:linear-gradient(90deg,#8b6cff,#e27bff) 0/var(--v,0%) 100% no-repeat,#ffffff1f;cursor:pointer;outline-offset:6px}.bar1::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0008}.bar1[disabled]{opacity:.4;cursor:default}
+.times{display:flex;justify-content:space-between;width:100%;color:var(--dim);font-size:14.5px;margin-top:7px}
+.ctls{display:flex;align-items:center;gap:13px;margin:8px 0 16px}.rep{position:relative}.rep sup{position:absolute;right:4px;top:3px;font-size:12px;color:#e6c9ff;font-weight:700}
+.volume{display:flex;align-items:center;gap:13px;width:78%}.volume svg{width:21px;height:21px;fill:#a99fcd;stroke:#a99fcd;stroke-width:0}.volume i path{fill:none;stroke:#b9aee0;stroke-width:1.4}
+.btn.kill{margin-top:20px;width:100%;height:48px;background:#3a1a2b;border-color:#7a2f4c;color:#ffc2d1}.btn.kill:hover{background:#c4314b;border-color:#e2506b;color:#fff}
+.over{display:flex;align-items:center;gap:16px;width:100%;margin-top:18px;padding-top:16px;border-top:1px solid #ffffff14}.over div{flex:1}.over b{font-weight:500;font-size:16.5px;display:block}.over small{color:var(--dim);font-size:13.5px}
+#player .list{display:flex;flex-direction:column;min-width:0;min-height:0;border-radius:18px;border:2px dashed transparent;padding:4px 0 0 4px;transition:.2s}#player .list.over1{border-color:var(--acc);background:#2a214566}
+#player .top{display:flex;align-items:center;margin-bottom:16px}#player h2{font:500 32px/40px Roboto;flex:1}
+.songs{flex:1;overflow-y:auto;padding-right:8px}
+.song{display:flex;align-items:center;border-radius:12px;transition:background .2s;padding-right:8px}.song:hover{background:#ffffff0c}.song.on{background:linear-gradient(90deg,#4a2a9c66,#4a2a9c1f)}.song .off{opacity:0}.song:hover .off,.song .off:focus-visible{opacity:1}
+.song .pick{flex:1;min-width:0;display:flex;align-items:center;gap:15px;padding:9px 10px}.song em{width:30px;text-align:center;font-style:normal;color:var(--dim);font-size:16px;flex:none}.song .art,.tiny .art{width:48px;height:48px;border-radius:9px;flex:none}.song span{min-width:0;flex:1}.song b,.song small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.song b{font-weight:500;font-size:17.5px}.song small{color:var(--dim);font-size:14.5px}
+.eq{display:inline-flex;gap:3px;align-items:flex-end;height:17px}.eq u{width:4px;height:100%;background:#c78bff;border-radius:2px;transform-origin:bottom;animation:eq .8s ease-in-out infinite alternate}.eq u:nth-child(2){animation-delay:-.4s}.eq u:nth-child(3){animation-delay:-.6s}.eq.still u{animation-play-state:paused}@keyframes eq{from{transform:scaleY(.25)}}
+.tiny{display:none;position:absolute;left:15px;bottom:14px;width:214px;padding:11px 12px 8px;border-radius:15px;border:1px solid #54458a;background:#211a3d;animation:rise .35s var(--ease)}.has-music .tiny{display:block}.has-music .ver{display:none}
+.tiny .open{display:flex;align-items:center;gap:11px;width:100%}.tiny .art{width:42px;height:42px}.tiny .open span{min-width:0;flex:1}.tiny b,.tiny small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tiny b{font-weight:500;font-size:15px;line-height:19px}.tiny small{font-size:13px;color:var(--dim)}
+.tiny .line{height:3px;border-radius:2px;background:#ffffff1f;margin:9px 0 5px;overflow:hidden}.tiny .line u{display:block;height:100%;background:linear-gradient(90deg,#8b6cff,#ee7bff);width:0}
+.tiny .row1{display:flex;justify-content:space-between;align-items:center}.tiny .ctl{width:33px;height:33px}.tiny .ctl svg{width:14px;height:14px}.tiny .ctl.main{width:37px;height:37px;box-shadow:none}
+
+/* ================= новый интерфейс (body.neo) =================
+   Классический вид — это всё, что выше. Вернуть его: theme: 'classic' в src/main/config.js. */
+.neo{--bg:#0a0a13;--panel:#ffffff0b;--panel2:#ffffff0d;--field:#ffffff10;--line:#ffffff17;--text:#f6f4ff;--dim:#a8a2c9;--acc:#b476ff;--sel:#6a3df0;background:#0a0a13}
+.neo:before{content:"";position:fixed;inset:-20%;background:radial-gradient(38% 42% at 22% 18%,#6a35ff70,transparent 70%),radial-gradient(40% 46% at 86% 26%,#c43cff4d,transparent 70%),radial-gradient(46% 44% at 62% 96%,#2a6bff55,transparent 70%);animation:aurora 26s ease-in-out infinite alternate}@keyframes aurora{to{transform:translate(3%,-3%) rotate(5deg) scale(1.06)}}
+.neo .side{left:14px;top:14px;bottom:14px;width:224px;border:1px solid #ffffff17;border-radius:24px;background:linear-gradient(180deg,#1b1730c7,#110f1ec7);box-shadow:0 20px 60px #0007}
+.neo .side .logo{left:22px;top:20px;width:58px;height:35px}.neo .brand{left:90px;top:18px;font-size:17px;line-height:20px;white-space:normal;width:110px}.neo .brand b{display:block;background:linear-gradient(90deg,#a98bff,#f08bff);-webkit-background-clip:text;color:transparent}.neo .slogan{display:none}
+.neo nav{position:absolute;left:12px;right:12px;top:78px;display:flex;flex-direction:column}
+.neo nav button{position:relative;top:auto!important;width:100%;height:43px;padding:0 0 0 48px;font-size:17px;border-radius:13px;color:#b8b1d8;transition:color .2s,background .2s}.neo nav button:hover{background:#ffffff0d}.neo nav button svg{left:14px;top:11px;width:21px;height:21px}
+.neo nav button.on{color:#fff}.neo .nav-pill{width:100%;border:0;border-radius:13px;background:linear-gradient(100deg,#6b43f5,#b052f5);box-shadow:0 8px 24px #8a4cf566}.neo .nav-pill:before{display:none}
+.neo .nav-label{display:block;order:1;padding:0 0 0 14px;font-size:12.5px;line-height:26px;letter-spacing:.6px;color:#7f78a3}.neo .nav-label.b{order:5;margin-top:7px}.neo .nav-label.c{order:10;margin-top:7px}
+.neo nav [data-page=home]{order:2}.neo nav [data-page=builds]{order:3}.neo nav [data-page=profiles]{order:4}.neo nav [data-page=mods]{order:6}.neo nav [data-page=packs]{order:7}.neo nav [data-page=shaders]{order:8}.neo nav [data-page=cosmetics]{order:9}.neo nav [data-page=gallery]{order:11}.neo nav [data-page=friends]{order:12}.neo nav [data-page=player]{order:13}.neo nav [data-page=settings]{order:14;margin-top:16px}.neo nav [data-page=about]{order:15}
+.neo .ver{left:12px;bottom:12px;width:198px;height:52px;padding:0 0 0 46px;border-radius:15px;background:#ffffff0d;border-color:#ffffff14;line-height:18px}.neo .ver span{font-size:13px;display:block;margin-top:-1px}.neo .ver em{font-size:14px}.neo .ver svg{left:16px;top:13px;width:18px;height:25px}
+.neo .tiny{left:10px;bottom:10px;width:202px;border-radius:17px;background:linear-gradient(135deg,#4a2fb066,#a13ce04d);border-color:#ffffff26}
+.neo .titlebar{background:none}.neo .titlebar button{border-radius:0 0 12px 12px}
+.neo #home{padding:0 26px 0 24px}.neo .hero{border:1px solid #ffffff1f;border-radius:26px;box-shadow:0 24px 70px #0008}.neo .hero h1 b{background:linear-gradient(95deg,#a98bff,#f58bff);-webkit-background-clip:text}
+.neo .deck{margin:0 -26px 0 -24px}
+.neo .panel,.neo .panel.lite,.neo .news{background:#ffffff0c;border-color:#ffffff17;border-radius:20px}
+.neo .select,.neo .btn{border-radius:14px}.neo .select{background:#ffffff10;border-color:#ffffff1c}.neo .select.open{background:#17142a;border-color:#a98bff}.neo .btn{background:#ffffff12;border-color:#ffffff1f;color:#e2dcf6}.neo .btn:hover{background:#ffffff20;border-color:#ffffff40}
+.neo .menu{border-radius:16px;background:#17142af7;border-color:#ffffff2b}
+.neo .play{border-radius:22px;border:0;background:linear-gradient(105deg,#6b43f5,#a94ff2 55%,#f064c8);box-shadow:0 14px 44px #a14cf566}.neo .play:hover{box-shadow:0 18px 60px #c25cf58c}.neo .play.busy{background:linear-gradient(105deg,#3f2b8c,#6d3596)}.neo .play.run{background:linear-gradient(105deg,#1f8a5c,#35b87b)}
+.neo .btn.pri{background:linear-gradient(105deg,#6b43f5,#b052f5);border-color:transparent;color:#fff}.neo .btn.p.done{background:#1f8a5c40;border-color:#46c98a59;color:#a6f0cb}.neo .btn.kill{background:#ff4d7324;border-color:#ff4d7359;color:#ffc2d1}.neo .btn.kill:hover{background:#e63c60;color:#fff}
+.neo .chk i{border-radius:9px;border-color:#a98bff}.neo .chk input:checked+i{background:linear-gradient(135deg,#7c5cff,#d05cff);border-color:transparent}.neo .chk i svg{color:#fff}
+.neo .head svg,.neo .news .nb{color:#b98bff}.neo .q{background:none;border-color:#ffffff2b}
+.neo .card,.neo .set,.neo .mcard,.neo .cos,.neo .world{background:#ffffff0c;border-color:#ffffff17;border-radius:18px}.neo .card.cur{background:linear-gradient(135deg,#6b43f540,#b052f526);border-color:#b98bff}
+.neo .mcard:hover,.neo .cos:hover,.neo .ncard:hover{background:#ffffff14;border-color:#ffffff40}.neo .cos.on{background:linear-gradient(160deg,#6b43f573,#b052f540);border-color:#c9a0ff}
+.neo .mod{background:#ffffff0f;border-radius:14px}.neo .catalog .cats button{background:#ffffff0d;border-color:#ffffff17}.neo .catalog .cats button.on,.neo .tabs button.on{background:linear-gradient(105deg,#6b43f5,#b052f5);border-color:transparent}.neo .tabs button{border-radius:12px}
+.neo .stage,.neo .now{border-color:#ffffff1c;border-radius:24px}.neo .stage{background:radial-gradient(ellipse at 50% 62%,#6a3de066 0,#2a1f5257 48%,#ffffff08 80%)}.neo .now{background:linear-gradient(180deg,#5a35c257,#ffffff0a 75%)}.neo .disc:after{background:#1c1633}
+.neo input[type=text],.neo textarea,.neo select{background-color:#ffffff10;border-color:#ffffff21;border-radius:14px}.neo select option{background:#1b1730}
+.neo .box{background:#1a1629f5;border-color:#ffffff24;border-radius:24px}.neo .sw.on{background:linear-gradient(90deg,#7c5cff,#d05cff)}.neo #modal{background:#07060db8;backdrop-filter:blur(7px)}
+.neo .toast,.neo #tip{background:#211c38f7;border-color:#ffffff2b;border-radius:15px}.neo #tour .card{background:#211c38;border-color:#ffffff33}
+.neo #builds{margin:0 14px 14px;border-radius:26px}.neo #builds .tools .btn{background:#14112499}
+.neo button.mini{background:#ffffff14;border-color:#ffffff21;border-radius:11px}

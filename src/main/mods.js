@@ -14,6 +14,10 @@ const CATEGORIES = ['optimization', 'adventure', 'decoration', 'equipment', 'foo
 
 const PACK_CATEGORIES = ['vanilla-like', 'realistic', 'simplistic', 'themed', 'tweaks', 'decoration', 'combat', 'cursed', 'utility', 'gui', 'blocks', 'items', 'entities', 'environment', 'audio', 'fonts', '16x', '32x', '64x', '128x', '256x', '512x+'];
 
+const SHADER_CATEGORIES = ['vanilla-like', 'semi-realistic', 'realistic', 'fantasy', 'cartoon', 'potato', 'low', 'medium', 'high', 'screenshot', 'shadows', 'reflections', 'atmosphere', 'bloom', 'colored-lighting', 'foliage', 'path-tracing', 'pbr', 'cursed'];
+// Iris работает только с той версией Sodium, которую сам назвал: здесь «последняя» не подходит.
+const EXACT = new Set(['AANobbMI']);
+
 const safeName = (f) => {
   const n = path.basename(String(f));
   if (n !== f || !/\.jar(\.disabled)?$/i.test(n)) throw new Error('Недопустимое имя файла.');
@@ -62,10 +66,11 @@ async function remove(dir, file) {
   if (id) { delete meta[id]; await writeMeta(dir, meta); }
 }
 
-/** loader = null — ищем ресурспаки. */
+/** loader = null — ищем ресурспаки, 'iris' или 'optifine' — шейдеры. */
 async function search({ query = '', offset = 0, sort = 'relevance', category = null }, mc, loader) {
-  const known = loader ? CATEGORIES : PACK_CATEGORIES;
-  const facets = loader ? [['project_type:mod'], [`versions:${mc}`], [`categories:${loader}`], ['client_side:required', 'client_side:optional']] : [['project_type:resourcepack'], [`versions:${mc}`]];
+  const shader = ['iris', 'optifine'].includes(loader);
+  const known = shader ? SHADER_CATEGORIES : loader ? CATEGORIES : PACK_CATEGORIES;
+  const facets = shader ? [['project_type:shader'], [`versions:${mc}`], [`categories:${loader}`]] : loader ? [['project_type:mod'], [`versions:${mc}`], [`categories:${loader}`], ['client_side:required', 'client_side:optional']] : [['project_type:resourcepack'], [`versions:${mc}`]];
   if (known.includes(category)) facets.push([`categories:${category}`]);
   const q = new URLSearchParams({ query: String(query).slice(0, 100), limit: '24', offset: String(offset | 0), index: SORTS.includes(sort) ? sort : 'relevance', facets: JSON.stringify(facets) });
   const r = await api(`/search?${q}`);
@@ -91,23 +96,23 @@ async function install(dir, id, mc, loader) {
   const seen = new Set();
   const done = [];
 
-  const one = async (pid, main) => {
+  const one = async (pid, main, pinned) => {
     if (seen.has(pid)) return;
     seen.add(pid);
     checkId(pid);
-    if (!main && present(pid)) return;
+    if (!main && present(pid) && !(pinned && meta[pid].version !== pinned)) return;
     const q = new URLSearchParams({ loaders: JSON.stringify([loader]), game_versions: JSON.stringify([mc]) });
     const [versions, project] = await Promise.all([api(`/project/${pid}/version?${q}`), api(`/project/${pid}`)]);
-    const v = versions.find((x) => x.version_type === 'release') || versions[0];
+    const v = versions.find((x) => x.id === pinned) || versions.find((x) => x.version_type === 'release') || versions[0];
     if (!v) throw new Error(`Нет сборки «${project.title}» для ${mc} (${loader}).`);
     // Ключ — настоящий id: в каталоге и в зависимостях он один и тот же.
-    for (const d of v.dependencies || []) if (d.dependency_type === 'required' && d.project_id) await one(d.project_id, false);
+    for (const d of v.dependencies || []) if (d.dependency_type === 'required' && d.project_id) await one(d.project_id, false, EXACT.has(d.project_id) ? d.version_id : null);
     const file = v.files.find((f) => f.primary) || v.files[0];
     const name = safeName(file.filename);
     await locked(() => download(file.url, path.join(dir, name), { sha1: file.hashes.sha1, size: file.size }));
     const old = meta[project.id]?.file;
     for (const f of files) if (f === `${name}.disabled` || (old && old !== name && plain(f) === old)) await locked(() => fsp.rm(path.join(dir, f), { force: true }));
-    meta[project.id] = { file: name, title: project.title, icon: project.icon_url || null };
+    meta[project.id] = { file: name, version: v.id, title: project.title, icon: project.icon_url || null };
     await writeMeta(dir, meta);
     done.push(project.title);
   };

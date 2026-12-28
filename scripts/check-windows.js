@@ -71,6 +71,41 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
     must(/file\/.*\.zip/.test(line), line);
     return line;
   });
+  await step('шейдеры', async () => {
+    await p.click('[data-page=shaders]'); await p.waitForSelector('#shaders .mcard'); await wait(1500);
+    await p.screenshot({ path: path.join(out, '10-shaders.png') });
+    await p.fill('#shaders input', 'MakeUp - Ultra Fast');
+    await p.click('#shaders .mcard:has(b:text-is("MakeUp - Ultra Fast")) .btn');
+    await p.waitForSelector('#shaders .mcard:has(b:text-is("MakeUp - Ultra Fast")) .btn.done', { timeout: 90000 });
+    const list = await p.evaluate(() => window.versus.call('mods.list', {}).then((r) => r.data.map((x) => x.name).join(', ')));
+    must(/Iris/.test(list) && /Sodium/.test(list), list);
+    return list;
+  });
+  await step('плеер', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'versus-music-'));
+    const n = 22050 * 90; const b = Buffer.alloc(44 + n * 2);
+    b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(22050, 24); b.writeUInt32LE(44100, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+    for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(6000 * Math.sin(i / 14)), 44 + i * 2);
+    const files = ['Группа - Первая.wav', 'Группа - Вторая.wav'].map((f) => path.join(dir, f));
+    files.forEach((f) => fs.writeFileSync(f, b));
+    await p.click('[data-page=player]');
+    await p.evaluate((l) => window.versus.call('music.add', l).then((r) => { cfg = r.data.config; renderPlayer(); }), files);
+    await p.click('.song .pick >> nth=0'); await wait(2500);
+    await p.evaluate(() => { window.music.audio.currentTime = 60; }); await wait(1500);
+    const t = await p.evaluate(() => window.music.audio.currentTime);
+    await p.screenshot({ path: path.join(out, '11-player.png') });
+    must(t > 60 && t < 66, `перемотка: ${t}`);
+    await p.click('button:text-is("Выключить песню полностью")'); await wait(300);
+    must(await p.evaluate(() => window.music.current() === null && !document.body.classList.contains('has-music')), 'песня не выключилась');
+    await p.click('.song .pick >> nth=1'); // оставляем играть до запуска игры
+    return `перемотка на ${t.toFixed(1)} с`;
+  });
+  await step('классический интерфейс и обратно', async () => {
+    await p.click('[data-page=settings]'); await p.click('button:text-is("Классический")'); await wait(400);
+    must(!(await p.evaluate(() => document.body.classList.contains('neo'))), 'не переключился');
+    await p.click('[data-page=home]'); await wait(700); await p.screenshot({ path: path.join(out, '12-classic.png') });
+    await p.click('[data-page=settings]'); await p.click('button:text-is("Новый")'); await wait(300);
+  });
   await step('сборка: создание и мод', async () => {
     const img = path.join(os.tmpdir(), 'versus-bg.png');
     fs.copyFileSync(path.join(__dirname, '../src/renderer/assets/icon.png'), img);
@@ -149,7 +184,13 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
     must(/Setting user/.test(s), 'игра не дошла до старта');
     must(s.includes('versus_cosmetics'), 'мод косметики не загрузился');
     must(/Reloading ResourceManager:.*\.zip/.test(s), 'ресурспак не включился');
-    return /atlas/.test(s) ? 'графика загружена, мод косметики на месте' : 'процесс работает';
+    must(/Using shaderpack: .*MakeUp/i.test(s), 'шейдер не загрузился');
+    const mini = app.windows().find((w) => w.url().includes('overlay'));
+    must(mini, 'нет мини-плеера поверх игры');
+    must((await mini.innerText('#title')) === 'Вторая', 'в мини-плеере не та песня');
+    await mini.click('[data-c=stop]'); await wait(800);
+    must(!app.windows().some((w) => w.url().includes('overlay')), 'мини-плеер не закрылся');
+    return /atlas/.test(s) ? 'графика, косметика, ресурспак, шейдер и мини-плеер на месте' : 'процесс работает';
   });
   await step('закрытие игры из лаунчера', async () => {
     await p.click('#play'); await p.click('#modal button:text-is("Закрыть игру")');

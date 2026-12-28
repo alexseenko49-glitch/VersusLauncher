@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' versus-file:; style-src 'self' 'unsafe-inline'">
+<style>
+@font-face{font-family:Roboto;font-weight:500;src:url(fonts/roboto-latin-500-normal.woff2)}
+@font-face{font-family:Roboto;font-weight:500;src:url(fonts/roboto-cyrillic-500-normal.woff2);unicode-range:U+0301,U+0400-045F,U+2116}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:transparent;user-select:none}
+.p{position:absolute;inset:4px;display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:17px;background:#15121fe8;border:1px solid #ffffff24;color:#fff;font:500 14px/18px Roboto,sans-serif;-webkit-app-region:drag;overflow:hidden}
+.c{width:52px;height:52px;border-radius:11px;flex:none;background:linear-gradient(135deg,#7c5cff,#e15cff) center/cover;display:grid;place-items:center}.c svg{width:24px;fill:#fff}
+.t{flex:1;min-width:0}.t b,.t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t b{font-weight:500}.t span{color:#b7add6;font-size:12px}
+.t i{display:block;height:3px;border-radius:2px;background:#ffffff26;margin-top:7px;overflow:hidden}.t i u{display:block;height:100%;background:linear-gradient(90deg,#8b6cff,#ee7bff);width:0}
+button{-webkit-app-region:no-drag;width:32px;height:32px;border:0;border-radius:50%;background:none;padding:8px;cursor:pointer;flex:none}button:hover{background:#ffffff22}button svg{width:16px;height:16px;fill:#fff;display:block}
+.b{display:flex;gap:0;align-items:center}.b .m{background:#ffffff24}.b .x:hover{background:#d0405e}
+</style>
+</head>
+<body>
+<div class="p"><div class="c" id="cover"><svg viewBox="0 0 24 24"><path d="M9 3v11.300A3.700 3.700 0 1 0 11 18V8h7V3z"/></svg></div>
+<div class="t"><b id="title"></b><span id="artist"></span><i><u id="bar"></u></i></div>
+<div class="b"><button data-c="prev"><svg viewBox="0 0 16 16"><path d="M2 2h2.300v12H2zM14 2v12L5.300 8z"/></svg></button><button data-c="toggle" class="m"><svg viewBox="0 0 16 16"><path id="pp" d=""/></svg></button><button data-c="next"><svg viewBox="0 0 16 16"><path d="M11.700 2H14v12h-2.300zM2 2v12l8.700-6z"/></svg></button><button data-c="stop" class="x"><svg viewBox="0 0 16 16"><path d="M3.500 2 8 6.500 12.500 2 14 3.500 9.500 8l4.500 4.500-1.500 1.500L8 9.500 3.500 14 2 12.500 6.500 8 2 3.500z"/></svg></button></div></div>
+<script src="overlay.js"></script>
+</body>
+</html>
