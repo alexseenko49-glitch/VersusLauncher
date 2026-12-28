@@ -102,3 +102,14 @@ test('каталог: зависимости не дублируются, обн
     assert.equal((await mods.list(d)).length, 2);
   } finally { net.setFetch((...a) => globalThis.fetch(...a)); }
 });
+
+test('«Полный бак»: старый интерфейс возвращается один раз, потом решает игрок', () => {
+  const d = tmp();
+  fs.writeFileSync(path.join(d, 'config.json'), JSON.stringify({ theme: 'new', memory: 6 }));
+  const c = new Config(d);
+  assert.equal(c.data.theme, 'classic');
+  assert.equal(c.data.memory, 6);
+  c.patch({ theme: 'new' });
+  assert.equal(new Config(d).data.theme, 'new');
+  assert.equal(new Config(tmp()).data.theme, 'classic');
+});

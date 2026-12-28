@@ -18,7 +18,7 @@ const defaults = (lang = 'ru') => ({
   javaPath: '', snapshots: false, hideOnPlay: false, animations: true,
   termsAccepted: false, tutorialDone: false, offlineNoticeHidden: false,
   builds: [], buildId: null, friends: [], myServer: '',
-  theme: 'new', tracks: [], player: { volume: 0.7, shuffle: false, repeat: 'all', overlay: true, pos: null },
+  theme: 'classic', themeReset: 1, tracks: [], player: { volume: 0.7, shuffle: false, repeat: 'all', overlay: true, pos: null },
   profileId: 'default',
   profiles: [{ id: 'default', name: 'Default', type: 'offline', nick: `Player${100 + crypto.randomInt(900)}` }],
 });
@@ -65,6 +65,8 @@ class Config {
       if (!Array.isArray(this.data.builds)) this.data.builds = [];
       if (!Array.isArray(this.data.friends)) this.data.friends = [];
       if (!Array.isArray(this.data.tracks)) this.data.tracks = [];
+      // «Полный бак»: один раз возвращаем классический вид тем, у кого сохранился новый. Дальше решает переключатель.
+      if (saved.themeReset !== 1) Object.assign(this.data, { theme: 'classic', themeReset: 1 });
       if (!goodPlayer(this.data.player)) this.data.player = defaults().player;
       if (!Array.isArray(this.data.profiles) || !this.data.profiles.length) this.data.profiles = defaults().profiles;
     } catch (e) {

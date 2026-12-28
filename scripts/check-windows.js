@@ -104,10 +104,13 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
     return `перемотка на ${t.toFixed(1)} с`;
   });
   await step('классический интерфейс и обратно', async () => {
-    await p.click('[data-page=settings]'); await p.click('button:text-is("Классический")'); await wait(400);
-    must(!(await p.evaluate(() => document.body.classList.contains('neo'))), 'не переключился');
+    const neo = () => p.evaluate(() => document.body.classList.contains('neo'));
+    must(!(await neo()), 'по умолчанию не классический');
     await p.click('[data-page=home]'); await wait(700); await p.screenshot({ path: path.join(out, '12-classic.png') });
-    await p.click('[data-page=settings]'); await p.click('button:text-is("Новый")'); await wait(300);
+    await p.click('[data-page=settings]'); await p.click('button:text-is("Новый")'); await wait(400);
+    must(await neo(), 'новый не включился');
+    await p.click('button:text-is("Классический")'); await wait(400);
+    must(!(await neo()), 'классический не вернулся');
   });
   await step('сборка: создание и мод', async () => {
     const img = path.join(os.tmpdir(), 'versus-bg.png');

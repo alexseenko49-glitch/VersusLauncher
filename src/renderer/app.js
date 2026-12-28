@@ -424,7 +424,7 @@ function renderProfiles() {
   );
 }
 
-const themeButtons = () => el('div', { class: 'langs' }, [['new', 'Новый'], ['classic', 'Классический']].map(([id, name]) => btn(name, guard(() => set({ theme: id })), cfg.theme === id ? 'sel' : '')));
+const themeButtons = () => el('div', { class: 'langs' }, [['classic', 'Классический'], ['new', 'Новый']].map(([id, name]) => btn(name, guard(() => set({ theme: id })), cfg.theme === id ? 'sel' : '')));
 
 function renderSettings() {
   const row = (title, text, ...acts) => el('div', { class: 'set' }, el('div', {}, el('b', {}, title), el('small', {}, text)), el('div', { class: 'acts' }, acts));
@@ -438,7 +438,7 @@ function renderSettings() {
   $('#settings').replaceChildren(
     el('h2', {}, 'Настройки'), el('p', { class: 'lead' }, 'Память, разрешение и моды настраиваются на главной.'),
     row('Язык', 'Язык лаунчера. Язык игры меняется в самой игре.', langButtons()),
-    row('Интерфейс', 'Новый или классический, как на первом макете.', themeButtons()),
+    row('Интерфейс', 'Классический, как на первом макете, или новый.', themeButtons()),
     row('Косметика', 'Показывать выбранную косметику в игре.', cosSwitch, btn('Выбрать', () => go('cosmetics'))),
     row('Скрывать лаунчер во время игры', 'Окно вернётся, когда игра закроется.', sw('hideOnPlay')),
     row('Показывать снапшоты', 'Тестовые версии появятся в полном списке и новостях.', sw('snapshots')),

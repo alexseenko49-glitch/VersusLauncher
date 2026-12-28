@@ -57,7 +57,7 @@
     'Ничего не играет': 'Nothing is playing', 'Выбери песню справа': 'Pick a song on the right', 'Включить: {0}': 'Play: {0}', 'Убрать из плеера': 'Remove from player', 'Здесь пока тихо. Перетащи сюда mp3-файлы или нажми «Добавить музыку».': 'It is quiet here. Drop mp3 files or press “Add music”.', 'Песен добавлено: {0}.': 'Songs added: {0}.', 'Не получилось включить «{0}».': 'Could not play “{0}”.',
     'Мини-плеер поверх игры': 'Mini player over the game', 'Ctrl+Alt+P — пауза, Ctrl+Alt+← и → — песни, Ctrl+Alt+S — выключить': 'Ctrl+Alt+P pauses, Ctrl+Alt+← and → change songs, Ctrl+Alt+S turns it off', 'В плеере уже 1000 песен.': 'The player already has 1000 songs.', 'Подойдут файлы mp3, ogg, wav, m4a и flac.': 'Use mp3, ogg, wav, m4a or flac files.', 'Выбери музыку': 'Choose music', 'Музыка': 'Music', 'Блоки и звёзды': 'Blocks and Stars', 'Кубический оркестр': 'Cube Orchestra',
     // интерфейс
-    'Интерфейс': 'Interface', 'Новый или классический, как на первом макете.': 'New, or classic as in the first design.', 'Новый': 'New', 'Классический': 'Classic', 'Игра': 'Play', 'Каталог': 'Catalog', 'Моё': 'Mine',
+    'Интерфейс': 'Interface', 'Классический, как на первом макете, или новый.': 'Classic, as in the first design, or new.', 'Новый': 'New', 'Классический': 'Classic', 'Игра': 'Play', 'Каталог': 'Catalog', 'Моё': 'Mine',
     // ресурспаки
     'Архив повреждён.': 'The archive is damaged.',
     'Ресурспаки': 'Resource packs', 'Каталог ресурспаков': 'Resource pack catalog', 'Мои ресурспаки': 'My resource packs', '{0} ({1})': '{0} ({1})', 'Название ресурспака, например Faithful': 'Pack name, for example Faithful', 'Перетащи сюда свои ресурспаки (.zip)': 'Drop your resource packs here (.zip)', 'Нужны файлы .zip': 'Only .zip files work here',
