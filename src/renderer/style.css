@@ -349,40 +349,96 @@ select{height:46px;padding:0 38px 0 14px;border-radius:9px;border:1.500px solid 
 .song{display:flex;align-items:center;border-radius:12px;transition:background .2s;padding-right:8px}.song:hover{background:#ffffff0c}.song.on{background:linear-gradient(90deg,#4a2a9c66,#4a2a9c1f)}.song .off{opacity:0}.song:hover .off,.song .off:focus-visible{opacity:1}
 .song .pick{flex:1;min-width:0;display:flex;align-items:center;gap:15px;padding:9px 10px}.song em{width:30px;text-align:center;font-style:normal;color:var(--dim);font-size:16px;flex:none}.song .art,.tiny .art{width:48px;height:48px;border-radius:9px;flex:none}.song span{min-width:0;flex:1}.song b,.song small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.song b{font-weight:500;font-size:17.5px}.song small{color:var(--dim);font-size:14.5px}
 .eq{display:inline-flex;gap:3px;align-items:flex-end;height:17px}.eq u{width:4px;height:100%;background:#c78bff;border-radius:2px;transform-origin:bottom;animation:eq .8s ease-in-out infinite alternate}.eq u:nth-child(2){animation-delay:-.4s}.eq u:nth-child(3){animation-delay:-.6s}.eq.still u{animation-play-state:paused}@keyframes eq{from{transform:scaleY(.25)}}
-.tiny{display:none;position:absolute;left:15px;bottom:14px;width:214px;padding:11px 12px 8px;border-radius:15px;border:1px solid #54458a;background:#211a3d;animation:rise .35s var(--ease)}.has-music .tiny{display:block}.has-music .ver{display:none}
+.tiny{display:none;position:fixed;z-index:4;left:15px;bottom:14px;width:214px;padding:11px 12px 8px;border-radius:15px;border:1px solid #54458a;background:#211a3d;animation:rise .35s var(--ease)}.has-music .tiny{display:block}.has-music .ver{display:none}
 .tiny .open{display:flex;align-items:center;gap:11px;width:100%}.tiny .art{width:42px;height:42px}.tiny .open span{min-width:0;flex:1}.tiny b,.tiny small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tiny b{font-weight:500;font-size:15px;line-height:19px}.tiny small{font-size:13px;color:var(--dim)}
 .tiny .line{height:3px;border-radius:2px;background:#ffffff1f;margin:9px 0 5px;overflow:hidden}.tiny .line u{display:block;height:100%;background:linear-gradient(90deg,#8b6cff,#ee7bff);width:0}
 .tiny .row1{display:flex;justify-content:space-between;align-items:center}.tiny .ctl{width:33px;height:33px}.tiny .ctl svg{width:14px;height:14px}.tiny .ctl.main{width:37px;height:37px;box-shadow:none}
 
 /* ================= новый интерфейс (body.neo) =================
    Классический вид — это всё, что выше. Вернуть его: theme: 'classic' в src/main/config.js. */
-.neo{--bg:#0a0a13;--panel:#ffffff0b;--panel2:#ffffff0d;--field:#ffffff10;--line:#ffffff17;--text:#f6f4ff;--dim:#a8a2c9;--acc:#b476ff;--sel:#6a3df0;background:#0a0a13}
-.neo:before{content:"";position:fixed;inset:-20%;background:radial-gradient(38% 42% at 22% 18%,#6a35ff70,transparent 70%),radial-gradient(40% 46% at 86% 26%,#c43cff4d,transparent 70%),radial-gradient(46% 44% at 62% 96%,#2a6bff55,transparent 70%);animation:aurora 26s ease-in-out infinite alternate}@keyframes aurora{to{transform:translate(3%,-3%) rotate(5deg) scale(1.06)}}
-.neo .side{left:14px;top:14px;bottom:14px;width:224px;border:1px solid #ffffff17;border-radius:24px;background:linear-gradient(180deg,#1b1730c7,#110f1ec7);box-shadow:0 20px 60px #0007}
-.neo .side .logo{left:22px;top:20px;width:58px;height:35px}.neo .brand{left:90px;top:18px;font-size:17px;line-height:20px;white-space:normal;width:110px}.neo .brand b{display:block;background:linear-gradient(90deg,#a98bff,#f08bff);-webkit-background-clip:text;color:transparent}.neo .slogan{display:none}
-.neo nav{position:absolute;left:12px;right:12px;top:78px;display:flex;flex-direction:column}
-.neo nav button{position:relative;top:auto!important;width:100%;height:43px;padding:0 0 0 48px;font-size:17px;border-radius:13px;color:#b8b1d8;transition:color .2s,background .2s}.neo nav button:hover{background:#ffffff0d}.neo nav button svg{left:14px;top:11px;width:21px;height:21px}
-.neo nav button.on{color:#fff}.neo .nav-pill{width:100%;border:0;border-radius:13px;background:linear-gradient(100deg,#6b43f5,#b052f5);box-shadow:0 8px 24px #8a4cf566}.neo .nav-pill:before{display:none}
-.neo .nav-label{display:block;order:1;padding:0 0 0 14px;font-size:12.5px;line-height:26px;letter-spacing:.6px;color:#7f78a3}.neo .nav-label.b{order:5;margin-top:7px}.neo .nav-label.c{order:10;margin-top:7px}
-.neo nav [data-page=home]{order:2}.neo nav [data-page=builds]{order:3}.neo nav [data-page=profiles]{order:4}.neo nav [data-page=mods]{order:6}.neo nav [data-page=packs]{order:7}.neo nav [data-page=shaders]{order:8}.neo nav [data-page=cosmetics]{order:9}.neo nav [data-page=gallery]{order:11}.neo nav [data-page=friends]{order:12}.neo nav [data-page=player]{order:13}.neo nav [data-page=settings]{order:14;margin-top:16px}.neo nav [data-page=about]{order:15}
-.neo .ver{left:12px;bottom:12px;width:198px;height:52px;padding:0 0 0 46px;border-radius:15px;background:#ffffff0d;border-color:#ffffff14;line-height:18px}.neo .ver span{font-size:13px;display:block;margin-top:-1px}.neo .ver em{font-size:14px}.neo .ver svg{left:16px;top:13px;width:18px;height:25px}
-.neo .tiny{left:10px;bottom:10px;width:202px;border-radius:17px;background:linear-gradient(135deg,#4a2fb066,#a13ce04d);border-color:#ffffff26}
-.neo .titlebar{background:none}.neo .titlebar button{border-radius:0 0 12px 12px}
-.neo #home{padding:0 26px 0 24px}.neo .hero{border:1px solid #ffffff1f;border-radius:26px;box-shadow:0 24px 70px #0008}.neo .hero h1 b{background:linear-gradient(95deg,#a98bff,#f58bff);-webkit-background-clip:text}
-.neo .deck{margin:0 -26px 0 -24px}
-.neo .panel,.neo .panel.lite,.neo .news{background:#ffffff0c;border-color:#ffffff17;border-radius:20px}
-.neo .select,.neo .btn{border-radius:14px}.neo .select{background:#ffffff10;border-color:#ffffff1c}.neo .select.open{background:#17142a;border-color:#a98bff}.neo .btn{background:#ffffff12;border-color:#ffffff1f;color:#e2dcf6}.neo .btn:hover{background:#ffffff20;border-color:#ffffff40}
-.neo .menu{border-radius:16px;background:#17142af7;border-color:#ffffff2b}
-.neo .play{border-radius:22px;border:0;background:linear-gradient(105deg,#6b43f5,#a94ff2 55%,#f064c8);box-shadow:0 14px 44px #a14cf566}.neo .play:hover{box-shadow:0 18px 60px #c25cf58c}.neo .play.busy{background:linear-gradient(105deg,#3f2b8c,#6d3596)}.neo .play.run{background:linear-gradient(105deg,#1f8a5c,#35b87b)}
-.neo .btn.pri{background:linear-gradient(105deg,#6b43f5,#b052f5);border-color:transparent;color:#fff}.neo .btn.p.done{background:#1f8a5c40;border-color:#46c98a59;color:#a6f0cb}.neo .btn.kill{background:#ff4d7324;border-color:#ff4d7359;color:#ffc2d1}.neo .btn.kill:hover{background:#e63c60;color:#fff}
-.neo .chk i{border-radius:9px;border-color:#a98bff}.neo .chk input:checked+i{background:linear-gradient(135deg,#7c5cff,#d05cff);border-color:transparent}.neo .chk i svg{color:#fff}
-.neo .head svg,.neo .news .nb{color:#b98bff}.neo .q{background:none;border-color:#ffffff2b}
-.neo .card,.neo .set,.neo .mcard,.neo .cos,.neo .world{background:#ffffff0c;border-color:#ffffff17;border-radius:18px}.neo .card.cur{background:linear-gradient(135deg,#6b43f540,#b052f526);border-color:#b98bff}
-.neo .mcard:hover,.neo .cos:hover,.neo .ncard:hover{background:#ffffff14;border-color:#ffffff40}.neo .cos.on{background:linear-gradient(160deg,#6b43f573,#b052f540);border-color:#c9a0ff}
-.neo .mod{background:#ffffff0f;border-radius:14px}.neo .catalog .cats button{background:#ffffff0d;border-color:#ffffff17}.neo .catalog .cats button.on,.neo .tabs button.on{background:linear-gradient(105deg,#6b43f5,#b052f5);border-color:transparent}.neo .tabs button{border-radius:12px}
-.neo .stage,.neo .now{border-color:#ffffff1c;border-radius:24px}.neo .stage{background:radial-gradient(ellipse at 50% 62%,#6a3de066 0,#2a1f5257 48%,#ffffff08 80%)}.neo .now{background:linear-gradient(180deg,#5a35c257,#ffffff0a 75%)}.neo .disc:after{background:#1c1633}
-.neo input[type=text],.neo textarea,.neo select{background-color:#ffffff10;border-color:#ffffff21;border-radius:14px}.neo select option{background:#1b1730}
-.neo .box{background:#1a1629f5;border-color:#ffffff24;border-radius:24px}.neo .sw.on{background:linear-gradient(90deg,#7c5cff,#d05cff)}.neo #modal{background:#07060db8;backdrop-filter:blur(7px)}
-.neo .toast,.neo #tip{background:#211c38f7;border-color:#ffffff2b;border-radius:15px}.neo #tour .card{background:#211c38;border-color:#ffffff33}
-.neo #builds{margin:0 14px 14px;border-radius:26px}.neo #builds .tools .btn{background:#14112499}
-.neo button.mini{background:#ffffff14;border-color:#ffffff21;border-radius:11px}
+.neo{--bg:#120d1c;--panel:#241b38;--panel2:#241b38;--field:#33284d;--line:#ffffff1a;--text:#fffaf5;--soft:#eadff5;--dim:#bfb0d6;--acc:#ff8f6b;--acc2:#e0529c;--sel:#e0529c;
+  --hot:linear-gradient(105deg,#ff8a5b,#f0568f 55%,#a855f7);--sheet:#1a1329f2;--card:#2a2042;background:#120d1c}
+.neo:before{content:"";position:fixed;inset:-60px;background:url(assets/hero.webp) 70% 50%/cover;filter:blur(38px) saturate(1.35) brightness(.62)}
+
+/* панель навигации: значки, при наведении раскрывается с подписями */
+.neo .side{left:16px;top:16px;bottom:16px;width:84px;border:0;border-radius:42px;background:#1a1329ee;box-shadow:0 20px 60px #0008,inset 0 0 0 1px #ffffff1f;z-index:62;overflow:hidden;transition:width .38s var(--ease),border-radius .38s}
+.neo .side:hover,.neo .side:has(:focus-visible){width:252px;border-radius:36px;background:#1a1329fc}
+.neo .side .logo{left:18px;top:24px;width:48px;height:29px}.neo .brand{left:84px;top:22px;font-size:19px;line-height:34px;opacity:0;transition:opacity .25s}.neo .side:hover .brand,.neo .side:has(:focus-visible) .brand{opacity:1}.neo .slogan,.neo .ver{display:none}
+.neo nav{position:absolute;left:12px;right:12px;top:78px;bottom:14px;display:flex;flex-direction:column;justify-content:space-between}
+.neo nav button{position:relative;top:auto!important;flex:0 1 60px;width:100%;min-width:60px;height:60px;padding:0 0 0 72px;font-size:18px;font-weight:500;border-radius:30px;color:#cfc0e6;white-space:nowrap;overflow:hidden}
+.neo nav button svg{left:18px;top:18px;width:24px;height:24px}.neo nav button:hover{background:#ffffff14;color:#fff}.neo nav button.on{color:#fff}
+.neo .nav-pill{width:100%;border:0;border-radius:30px;background:var(--hot);box-shadow:0 8px 26px #f0568f73}.neo .nav-pill:before{display:none}
+.neo .titlebar{left:0;background:none;padding:8px 14px 0 0;height:56px;gap:6px}.neo .titlebar button{width:42px;height:42px;border-radius:50%;background:#1a1329b3}.neo .titlebar button:hover{background:#ffffff33}.neo .titlebar svg{width:13px;height:13px;margin:0;stroke:#fff}
+.neo main{left:116px;top:56px}
+
+/* остальные страницы — на большом скруглённом листе */
+.neo .page{right:18px;bottom:18px;border-radius:38px}
+.neo .page:not(#home):not(#builds){background:var(--sheet);box-shadow:0 26px 80px #0007,inset 0 0 0 1px #ffffff17;overflow:hidden}
+.neo .sub{overflow-y:auto!important;padding:40px 46px 46px}
+.neo .page h2{font-size:38px;line-height:46px;font-weight:700;letter-spacing:-.4px}.neo .box h2{font-size:28px;font-weight:700}
+.neo .btn{border-radius:999px;border:0;background:#ffffff1f;color:#fff;font-weight:500}.neo .btn:hover{background:#ffffff38}
+.neo .btn.pri{background:var(--hot);box-shadow:0 8px 22px #f0568f4d}.neo .btn.pri:hover{filter:brightness(1.1)}.neo .btn.sel{background:#fff;color:#24163a}.neo .btn.bad:hover{background:#e23d5f}
+.neo .btn.p.done,.neo .btn.p.done[disabled]{background:#35c98a33;color:#a5f5cf;box-shadow:none}
+.neo input[type=text],.neo textarea,.neo select{border:2px solid transparent;border-radius:26px;background-color:#ffffff17;padding-left:22px}.neo input[type=text],.neo select{height:52px}.neo input[type=text]:focus,.neo textarea:focus{border-color:#ff8f6b;background-color:#ffffff21}.neo select option{background:#241b38}
+.neo .tabs{gap:4px;padding:5px;border-radius:999px;background:#00000047;width:max-content;max-width:100%}.neo .tabs button{border-radius:999px;padding:9px 22px;font-weight:500}.neo .tabs button.on{background:#fff;color:#24163a}
+.neo .card,.neo .set,.neo .mcard,.neo .cos,.neo .world,.neo .mod,.neo .song{border:0;border-radius:30px;background:var(--card);box-shadow:inset 0 0 0 1px #ffffff14}
+.neo .card.cur{background:linear-gradient(120deg,#ff8a5b3d,#a855f74d);box-shadow:inset 0 0 0 2px #ff9d7a}
+.neo .set{padding:20px 26px;margin-bottom:14px}.neo .mcard:hover,.neo .cos:hover,.neo .ncard:hover,.neo .song:hover{background:#382b57}
+.neo .mcard{height:190px;padding:20px 20px 18px 22px}.neo .mcard>img,.neo .mcard>.ph{width:72px;height:72px;border-radius:24px}.neo .mcard{grid-template-columns:72px 1fr}.neo .mcard.has{box-shadow:inset 0 0 0 2px #35c98a80}
+.neo .mod{padding:14px 18px;margin-bottom:10px}.neo .mod img,.neo .mod .ph{border-radius:18px;width:52px;height:52px}
+.neo .ncard{padding:10px}.neo .ncard img{border-radius:24px}
+.neo .cats button{border:0!important;border-radius:999px!important;background:#ffffff14!important;padding:8px 18px!important}.neo .cats button.on{background:#fff!important;color:#24163a!important}
+.neo .catalog .target{border:0;background:#ff8f6b33;color:#ffd3c2;padding:8px 18px}.neo .drop{border-radius:30px!important;border-color:#ffffff33!important}
+.neo .sw{background:#ffffff2e}.neo .sw.on{background:linear-gradient(90deg,#ff8a5b,#f0568f)}
+.neo .face{border-radius:16px}.neo .pcard .face{border-radius:20px}.neo .notice,.neo .warnbox{border-radius:24px;padding:14px 22px}
+.neo .cos{border-radius:32px}.neo .cos.on{background:linear-gradient(160deg,#ff8a5b66,#a855f766);box-shadow:inset 0 0 0 3px #ff9d7a}.neo .cos.on:after{background:#f0568f}.neo .cos img{height:132px}
+.neo .stage{border:0;border-radius:38px;background:radial-gradient(ellipse at 50% 64%,#ff8a5b66 0,#a03d8f4d 42%,#2a204299 78%)}.neo .stage .worn .chip,.neo .stage .worn button{border:0;background:#1a1329d9}.neo .stage .worn .chip.on{background:#f0568f}.neo .stage .paint{border:0;border-radius:28px;background:#1a1329f2}
+.neo .outfits .btn,.neo .outfits .set1,.neo .outfits select{height:42px;border-radius:21px;border:0}.neo .outfits .set1{background:#ff8f6b38}
+.neo .now{border:0;border-radius:38px;background:linear-gradient(170deg,#ff8a5b59,#a03d8f59 40%,#2a2042 82%)}.neo .disc:after{background:#4a2a52}.neo .ctl.main{background:#fff;color:#24163a;box-shadow:0 12px 34px #0006}.neo .ctl.lit{color:#ffb497}
+.neo .bar1{background:linear-gradient(90deg,#ff8a5b,#f0568f) 0/var(--v,0%) 100% no-repeat,#ffffff2b}.neo .btn.kill{height:54px;background:#ff4d6d38;color:#ffd0d9}.neo .btn.kill:hover{background:#e23d5f;color:#fff}
+.neo .song{background:none;box-shadow:none;border-radius:26px}.neo .song.on{background:linear-gradient(90deg,#ff8a5b52,#a855f738)}.neo .song .art{border-radius:16px}.neo .eq u{background:#ffb497}
+.neo .pic{border:0;border-radius:28px}.neo .bld .sq{border-radius:40px}.neo #builds{overflow:hidden;box-shadow:0 26px 80px #0007}.neo #builds .tools .btn{background:#1a1329b8}.neo .glass{height:80px;border-radius:40px;width:420px}.neo .bld.cur .sq{border-color:#ffb497;box-shadow:0 0 0 5px #ff8a5b66,0 16px 44px #f0568f80}
+.neo .box{border:0;border-radius:40px;background:#241b38;box-shadow:0 40px 120px #000b,inset 0 0 0 1px #ffffff1f}.neo #modal{inset:0;background:#0d0817b3;backdrop-filter:blur(10px);z-index:63}.neo .box .foot{padding-bottom:32px}
+.neo .seg button,.neo .presets button,.neo .artpick .prev{border-radius:20px;border-color:#ffffff1f;background-color:#ffffff12}.neo .seg button.on{background:#fff;color:#24163a}
+.neo .toast,.neo #tip{border:0;border-radius:26px;background:#33264f;padding:15px 24px}.neo .toast{box-shadow:0 16px 44px #0008,inset 4px 0 0 #ff8f6b}.neo .toast.error{box-shadow:0 16px 44px #0008,inset 4px 0 0 #ff4d6d}
+.neo #tour .card{border-radius:32px;background:#33264f;box-shadow:0 24px 60px #000a}.neo #tour .hole{border-radius:40px;box-shadow:0 0 0 4000px #0d0817cc,0 0 0 4px #ff8f6b,0 0 50px #f0568f}
+.neo ::-webkit-scrollbar-thumb{background-color:#ffffff40}
+
+/* мини-плеер — капсула в верхней строке */
+.neo .tiny{left:116px;bottom:auto;top:8px;width:470px;height:42px;z-index:61;padding:0 6px 0 5px;border:0;border-radius:21px;background:#1a1329d9;-webkit-app-region:no-drag;align-items:center;gap:10px;overflow:hidden}.neo.has-music .tiny{display:flex}
+.neo .tiny .open{flex:1;width:auto;min-width:0}.neo .tiny .art{width:32px;height:32px;border-radius:50%}.neo .tiny .open span{display:flex;gap:9px;align-items:baseline}.neo .tiny b{font-size:15px;flex:none;max-width:70%}.neo .tiny small{font-size:13.5px}
+.neo .tiny .line{position:absolute;left:22px;right:22px;bottom:0;margin:0;height:3px}.neo .tiny .line u{background:var(--hot)}.neo .tiny .ctl,.neo .tiny .ctl.main{width:32px;height:32px}.neo .tiny .ctl.main{background:#ffffff2b;color:#fff}
+
+/* главная: арт на всё окно, карточки и нижняя панель запуска */
+.neo #home{right:0;bottom:0;border-radius:0;display:flex;flex-direction:column}
+.neo .hero{position:absolute;left:-116px;right:0;top:-56px;bottom:0;border:0;flex:none}
+.neo .hero-img{background-size:auto 690px;background-position:80% 0;background-repeat:no-repeat;-webkit-mask-image:linear-gradient(#000 62%,transparent);bottom:auto;height:690px}.neo .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#120d1c4d,transparent 24%,#120d1c1f 48%,#120d1cd9 88%),linear-gradient(90deg,#120d1cb3,transparent 55%)}
+.neo .hero h1{left:158px;top:104px;bottom:auto;font-size:108px;line-height:112px;letter-spacing:-3px;margin:0;z-index:1;text-shadow:0 8px 40px #0009}.neo .hero h1 b{background:var(--hot);-webkit-background-clip:text;letter-spacing:-2px}
+.neo .hero p{left:164px;top:222px;bottom:auto;font-size:28px;color:#fff;z-index:1;text-shadow:0 3px 14px #000a}
+.neo .deck{flex:1;margin:0;padding:0 22px 22px 4px;display:grid;grid-template-columns:minmax(300px,1fr) minmax(300px,1fr) minmax(330px,1.15fr) 390px;grid-template-rows:1fr 326px 118px;gap:20px 18px;min-height:0}
+.neo .deck [style*="--l"]{position:static;left:auto;top:auto;width:auto;height:auto}
+.neo .deck:before{content:"";grid-area:3/1/4/5;border-radius:59px;background:#1a1329f2;box-shadow:0 24px 70px #0009,inset 0 0 0 1px #ffffff24}
+.neo .deck .panel{border:0;border-radius:36px;background:#1a1329e0;box-shadow:0 20px 60px #0007,inset 0 0 0 1px #ffffff1c;backdrop-filter:blur(16px)}
+.neo #gamePanel,.neo #tGame{grid-area:2/1/3/3}.neo #extraPanel,.neo #tExtra{grid-area:2/3/3/4}.neo .deck #newsCard{grid-area:2/4/3/5;position:relative}
+.neo #tGame,.neo #tExtra{position:relative;display:grid;align-content:start;align-items:center;padding:26px 30px}
+.neo #tGame{grid-template-columns:1fr 250px;gap:12px 16px}.neo #tExtra{grid-template-columns:1fr auto;gap:13px 10px}
+.neo .deck .head{display:flex;align-items:center;gap:14px;grid-column:1/-1;height:34px;margin:0 0 4px}.neo .deck .head svg{width:28px!important;height:28px!important;margin:0!important;color:#ff9d7a}.neo .deck .head span{position:static;font-size:23px;font-weight:700}
+.neo .select,.neo .select.big{border:0;border-radius:29px;background:#ffffff1f;height:50px!important;position:relative!important}.neo .select:hover{background:#ffffff33}.neo .select span{padding-left:8px;line-height:50px}.neo .select.open{background:#fff;color:#24163a}.neo .select.open .chev{color:#24163a}
+.neo .deck .mini{width:46px;height:36px;border-radius:18px;border:0;background:#ffffff1f}.neo .deck .mini.fold{width:52px;height:36px;margin:-3px 0}.neo .deck .mini:hover{background:#ffffff3d}
+.neo .chk{font-size:18.5px;color:#f1e8fb}.neo .chk i{width:46px;height:27px;border:0;border-radius:14px;background:#ffffff2e;display:block;position:relative;margin-right:15px}.neo .chk.o i{width:46px;height:27px}.neo .chk i svg{display:none}.neo .chk i:after{content:"";position:absolute;left:4px;top:4px;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .3s var(--ease)}.neo .chk input:checked+i{background:linear-gradient(90deg,#ff8a5b,#f0568f)}.neo .chk input:checked+i:after{transform:translateX(19px)}
+.neo #tGame .chk{grid-column:1}.neo #tGame .chk:nth-of-type(3){grid-column:1/-1}.neo #jvmEdit{justify-self:end}
+.neo .q{width:30px!important;height:30px!important;border:0;background:#ffffff1f;color:#fff;line-height:30px;justify-self:end;margin:0 11px 0 0}
+.neo .deck .menu{position:absolute!important;border:0;border-radius:28px;background:#2f2349;box-shadow:0 24px 70px #000b,inset 0 0 0 1px #ffffff29;padding:8px!important}.neo .menu button.it{border-radius:20px;height:42px!important}.neo .menu button.it.cur{background:var(--hot);margin:0;width:100%!important;border-radius:20px}.neo .menu button.it:hover:not(.cur){background:#ffffff1f}
+.neo .deck #resMenu,.neo .deck #memMenu{width:250px;right:30px;left:auto;top:auto}.neo .deck #resMenu{bottom:254px}.neo .deck #memMenu{bottom:192px}
+/* нижняя панель */
+.neo #tVersion,.neo #tProfile{position:relative;display:flex;align-items:center;gap:10px;min-width:0}.neo #tVersion{grid-area:3/1/4/2;padding-left:26px;margin-right:66px}.neo #tProfile{grid-area:3/2/4/3}
+.neo #tVersion .head,.neo #tProfile .head{display:none}
+.neo .select.big{height:70px!important;border-radius:35px;flex:1;min-width:0;padding-left:74px}.neo .select.big span{line-height:70px;font-size:23px;font-weight:500;padding:0}.neo .select.big img{left:22px;top:17px;height:36px}.neo .select.prof .face{left:13px;top:13px;width:44px;height:44px;border-radius:50%}
+.neo #openGame{grid-area:3/1/4/2;justify-self:end;align-self:center;width:58px!important;height:58px!important;font-size:0;gap:0;padding:0}.neo #manage{flex:none;width:58px!important;height:58px!important;font-size:0;gap:0;padding:0}.neo #openGame svg,.neo #manage svg{color:#fff;margin:0}
+.neo .deck .menu.versions,.neo .deck #profMenu{left:0;right:0;top:auto;bottom:calc(100% - 14px);width:auto;clip-path:inset(100% 0 0 0 round 28px);transform:translateY(6px)}.neo .deck #tVersion .menu{left:26px}.neo .deck .menu.versions.on,.neo .deck #profMenu.on{clip-path:inset(0 0 0 0 round 28px);transform:none}.neo .deck .menu.versions{height:318px}.neo .versions .it img{top:50%}.neo .versions .more{border-radius:20px;background:#ffffff1a;padding:0;flex-basis:42px;margin-top:6px}
+.neo .deck .status{grid-area:3/3/4/4;align-self:center;padding:0 12px;min-width:0}.neo.neo .home-dd .status{opacity:1}.neo .status-top b{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.neo .status-top span{white-space:normal;line-height:20px}.neo .bar{margin-top:8px}.neo .bar i{background:var(--hot)}
+.neo .deck .play{grid-area:3/4/4/5;align-self:center;margin:0 18px 0 0;height:84px;position:relative;border:0;border-radius:42px;background:var(--hot);box-shadow:0 14px 46px #f0568f80}.neo .play:hover{box-shadow:0 18px 64px #ff8a5ba6}
+.neo .play svg{top:23px;width:32px;height:38px;left:calc(50% - 88px)}.neo .play span{top:15px;left:calc(50% - 32px);font-size:36px;font-weight:700}.neo .play.busy span,.neo .play.run span{top:7px;font-size:27px;left:0}.neo .play small{bottom:11px;font-size:14px;padding:0 24px}
+.neo .play.busy{background:linear-gradient(105deg,#7a3f52,#5b3a86)}.neo .play.run{background:linear-gradient(105deg,#1f9d6b,#46c98a)}
+.neo .news h3{left:58px;font-size:22px;font-weight:700;top:22px}.neo .news .nb{left:26px;color:#ff9d7a}.neo .news .linkbtn{right:26px;color:#ffc3ab;font-size:17px}.neo .news-body{left:20px;right:20px;top:64px;bottom:14px}.neo .news-img{height:126px;border-radius:26px}.neo .news h4{font-size:21px;margin:8px 6px 0}.neo .news p{font-size:16.5px;line-height:20px;height:40px;margin:2px 6px 0;width:auto}.neo .news time{margin:6px 6px 0;font-size:15px}
+.neo .now .wave{filter:hue-rotate(55deg) saturate(1.2)}

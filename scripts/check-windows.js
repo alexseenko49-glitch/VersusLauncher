@@ -16,6 +16,9 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
   const app = await _electron.launch({ executablePath: exe, args: [`--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(), 'versus-check-'))}`], env: process.env });
   const p = await app.firstWindow();
   p.setDefaultTimeout(15000);
+  // Как человек: выбрал вкладку и увёл мышь, чтобы боковая панель свернулась.
+  const click = p.click.bind(p);
+  p.click = async (sel, o) => { await click(sel, o); if (sel.startsWith('[data-page=')) { await p.mouse.move(700, 8); await p.waitForTimeout(450); } };
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   const wait = (ms) => p.waitForTimeout(ms);
@@ -187,7 +190,7 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
     must(/Using shaderpack: .*MakeUp/i.test(s), 'шейдер не загрузился');
     const mini = app.windows().find((w) => w.url().includes('overlay'));
     must(mini, 'нет мини-плеера поверх игры');
-    must((await mini.innerText('#title')) === 'Вторая', 'в мини-плеере не та песня');
+    must(/^(Первая|Вторая)$/.test(await mini.innerText('#title')), 'в мини-плеере не та песня'); // за время загрузки игры песня могла смениться
     await mini.click('[data-c=stop]'); await wait(800);
     must(!app.windows().some((w) => w.url().includes('overlay')), 'мини-плеер не закрылся');
     return /atlas/.test(s) ? 'графика, косметика, ресурспак, шейдер и мини-плеер на месте' : 'процесс работает';
