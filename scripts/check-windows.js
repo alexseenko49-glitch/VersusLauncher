@@ -90,6 +90,16 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
     await p.screenshot({ path: path.join(out, '2-news.png') });
     return `${(await p.$$('.ncard')).length} шт.`;
   });
+  await step('друзья', async () => {
+    await p.click('[data-page=friends]'); await p.click('text=Моя карточка');
+    await p.fill('[aria-label="Мой сервер"]', 'mc.hypixel.net'); await p.click('text=Скопировать код'); await wait(300);
+    const code = await app.evaluate(({ clipboard }) => clipboard.readText());
+    await p.click('button:text-is("Добавить друга")'); await p.fill('[aria-label="Карточка друга"]', code); await wait(400);
+    await p.click('#modal button:text-is("Добавить")'); await p.waitForSelector('.friend'); await wait(7000);
+    await p.screenshot({ path: path.join(out, '8-friends.png') });
+    must((await config()).friends.length === 1, 'друг не сохранился');
+    return (await p.innerText('.friend span')).replace(/\n/g, ' ');
+  });
   await step('английский язык', async () => {
     await p.click('[data-page=settings]'); await wait(300); await p.click('.langs >> text=English'); await wait(400);
     const nav = (await p.innerText('#nav')).replace(/\s+/g, ' ');

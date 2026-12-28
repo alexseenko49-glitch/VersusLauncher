@@ -106,6 +106,12 @@ function buildArgs(root, v, o) {
   args.push(...(modern ? flat(modern.game) : v.minecraftArguments.split(' ').map(fill)));
   if (!modern && o.resolution) args.push('--width', String(o.resolution[0]), '--height', String(o.resolution[1]));
   if (o.fullscreen) args.push('--fullscreen');
+  if (o.join) {
+    const port = o.join.port || 25565;
+    // С 1.20 у игры новый способ сразу зайти на сервер, раньше были --server и --port.
+    if (/^(\d{2,}\.|1\.(2\d|[3-9]\d))/.test(v.jarId)) args.push('--quickPlayMultiplayer', o.join.port ? `${o.join.host}:${port}` : o.join.host);
+    else args.push('--server', o.join.host, '--port', String(port));
+  }
   return args;
 }
 

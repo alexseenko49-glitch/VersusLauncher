@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, dialog, net, screen, session, protocol, powerSaveBlocker, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, net, screen, session, protocol, powerSaveBlocker, nativeImage, clipboard } = require('electron');
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
@@ -14,6 +14,8 @@ const { Auth } = require('./auth');
 const { Builds } = require('./builds');
 const art = require('../core/art');
 const { Library } = require('./library');
+const { Friends } = require('./friends');
+const { parseAddress } = require('../core/server');
 const mods = require('./mods');
 const cosmetics = require('../core/cosmetics');
 const i18n = require('../shared/i18n');
@@ -33,6 +35,7 @@ let config;
 let auth;
 let builds;
 let library;
+let friends;
 let job = null; // идёт установка: AbortController
 let proc = null; // запущенная игра
 let runningDir = null; // папка, из которой она запущена
@@ -118,9 +121,10 @@ function gameOptions(account, id) {
   };
 }
 
-async function play({ deep = false, build = null } = {}) {
+async function play({ deep = false, build = null, join = null } = {}) {
   if (job || proc) throw new Error('Игра уже запускается.');
   if (build) builds.get(build);
+  if (join && !parseAddress(join)) throw new Error('Неправильный адрес сервера.');
   job = new AbortController();
   const { signal } = job;
   let plan;
@@ -139,7 +143,7 @@ async function play({ deep = false, build = null } = {}) {
         send('toast', { text: 'Нет интернета — доступна только одиночная игра.' });
       }
     }
-    plan = await game.prepare({ ...gameOptions(account, build), signal, deep, onProgress, onStage: (stage) => send('game', { state: 'preparing', stage }) });
+    plan = await game.prepare({ ...gameOptions(account, build), join: join && parseAddress(join), signal, deep, onProgress, onStage: (stage) => send('game', { state: 'preparing', stage }) });
     core.throwIfAborted(signal);
   } catch (e) {
     send('game', { state: 'idle' });
@@ -329,6 +333,17 @@ const commands = {
     return { ...(await builds.import(file)), config: config.data };
   },
   'builds.installAll': ({ id, mods: list }) => builds.installAll(builds.get(id), list),
+  'friends.save': async (f) => { await friends.save(f || {}); return config.data; },
+  'friends.remove': (id) => { friends.remove(id); return config.data; },
+  'friends.decode': (text) => friends.decode(text),
+  'friends.status': () => friends.status(),
+  'friends.copyCard': (server) => {
+    const me = friends.check({ nick: config.profile.nick, server });
+    config.data.myServer = me.server;
+    config.save();
+    clipboard.writeText(Friends.encode(me));
+    return config.data;
+  },
   shots: () => library.shots(),
   'shots.thumb': async ({ source, file }) => {
     const p = await library.shotPath(source, file);
@@ -390,6 +405,7 @@ if (!app.requestSingleInstanceLock()) {
     config = new Config(app.getPath('userData'), lang);
     auth = new Auth(app.getPath('userData'), (url, o) => net.fetch(url, o));
     builds = new Builds(config, ROOT);
+    friends = new Friends(config);
     library = new Library(() => [{ id: 'main', name: '', dir: instanceDir() }, ...config.data.builds.map((b) => ({ id: b.id, name: b.name, dir: builds.folder(b.id) }))], ROOT);
     protocol.handle('versus-file', serveFile);
     createWindow();

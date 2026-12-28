@@ -17,7 +17,7 @@ const defaults = (lang = 'ru') => ({
   resolution: 'auto', memory: 4, windowed: true, jvmOn: true, jvmArgs: DEFAULT_JVM,
   javaPath: '', snapshots: false, hideOnPlay: false, animations: true,
   termsAccepted: false, tutorialDone: false, offlineNoticeHidden: false,
-  builds: [], buildId: null,
+  builds: [], buildId: null, friends: [], myServer: '',
   profileId: 'default',
   profiles: [{ id: 'default', name: 'Default', type: 'offline', nick: `Player${100 + crypto.randomInt(900)}` }],
 });
@@ -58,6 +58,7 @@ class Config {
       Object.assign(this.data, saved);
       this.data.cosmetics = upgradeCosmetics(this.data.cosmetics);
       if (!Array.isArray(this.data.builds)) this.data.builds = [];
+      if (!Array.isArray(this.data.friends)) this.data.friends = [];
       if (!Array.isArray(this.data.profiles) || !this.data.profiles.length) this.data.profiles = defaults().profiles;
     } catch (e) {
       // Повреждённый файл сохраняем рядом, а не затираем.

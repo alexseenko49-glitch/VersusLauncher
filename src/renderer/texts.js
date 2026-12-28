@@ -10,6 +10,7 @@ window.TEXTS = {
 <h3>1. Что это</h3><p>VersusLauncher — неофициальный лаунчер. Он не связан с Mojang и Microsoft и не одобрен ими. Minecraft — товарный знак Mojang Synergies AB. Файлы игры скачиваются с официальных серверов Mojang.</p>
 <h3>2. Лицензия на игру</h3><p>Играя, ты соглашаешься с <a href="#" data-link="https://www.minecraft.net/ru-ru/eula">EULA Minecraft</a>. Мы рекомендуем купить игру и входить через Microsoft. Профиль без лицензии не даёт прав на игру, не заменяет покупку и не пускает на официальные серверы. Ответственность за его использование лежит на тебе.</p>
 <h3>3. Твои данные</h3><p>Лаунчер не собирает статистику и не имеет своих серверов. Пароль Microsoft вводится только на странице Microsoft. Ключи входа хранятся на твоём компьютере в зашифрованном виде и удаляются вместе с профилем. Лаунчер обращается к Mojang, Microsoft, Forge, Fabric, Modrinth и OptiFine — у них действуют свои правила.</p>
+<p>Список друзей хранится только у тебя. Чтобы показать скин, лаунчер спрашивает его у Mojang по нику, а чтобы показать статус — обращается к серверу, адрес которого указан у друга.</p>
 <h3>4. Моды и косметика</h3><p>Моды создают другие люди, и они выполняются на твоём компьютере как обычные программы. Ставь их только из источников, которым доверяешь, и соблюдай их лицензии. Косметика лаунчера рисуется только на твоём экране и ничего не отправляет на серверы.</p>
 <h3>5. Без гарантий</h3><p>Лаунчер предоставляется «как есть». Делай копии важных миров: авторы не отвечают за потерю данных.</p>`,
   tour: [
@@ -33,6 +34,7 @@ window.TEXTS = {
 <h3>1. What this is</h3><p>VersusLauncher is an unofficial launcher. It is not affiliated with or approved by Mojang or Microsoft. Minecraft is a trademark of Mojang Synergies AB. Game files come from the official Mojang servers.</p>
 <h3>2. Game license</h3><p>By playing you accept the <a href="#" data-link="https://www.minecraft.net/en-us/eula">Minecraft EULA</a>. We recommend buying the game and signing in with Microsoft. An unlicensed profile gives you no rights to the game, does not replace a purchase and cannot join official servers. You are responsible for using it.</p>
 <h3>3. Your data</h3><p>The launcher collects no statistics and has no servers of its own. You enter your Microsoft password only on the Microsoft page. Sign-in keys are stored encrypted on your computer and are removed with the profile. The launcher contacts Mojang, Microsoft, Forge, Fabric, Modrinth and OptiFine, which have their own terms.</p>
+<p>Your friends list is stored only on your computer. To show a skin the launcher asks Mojang by nickname, and to show the status it contacts the server address saved for that friend.</p>
 <h3>4. Mods and cosmetics</h3><p>Mods are made by other people and run on your computer like any program. Install them only from sources you trust and respect their licenses. Launcher cosmetics are drawn only on your screen and send nothing to servers.</p>
 <h3>5. No warranty</h3><p>The launcher is provided “as is”. Back up important worlds: the authors are not responsible for lost data.</p>`,
   tour: [
