@@ -6,11 +6,13 @@ const { getJson, download } = require('../core/net');
 const { JAR: COSMETICS_JAR } = require('../core/cosmetics');
 
 const API = 'https://api.modrinth.com/v2';
-const headers = { 'User-Agent': 'VersusLauncher/1.4.0' };
+const headers = { 'User-Agent': 'VersusLauncher/1.8.0' };
 const api = (p) => getJson(`${API}${p}`, { headers });
 const META = 'versus-mods.json'; // какой файл к какому моду каталога относится
 const SORTS = ['relevance', 'downloads', 'follows', 'newest', 'updated'];
 const CATEGORIES = ['optimization', 'adventure', 'decoration', 'equipment', 'food', 'game-mechanics', 'library', 'magic', 'mobs', 'storage', 'technology', 'transportation', 'utility', 'worldgen'];
+
+const PACK_CATEGORIES = ['vanilla-like', 'realistic', 'simplistic', 'themed', 'tweaks', 'decoration', 'combat', 'cursed', 'utility', 'gui', 'blocks', 'items', 'entities', 'environment', 'audio', 'fonts', '16x', '32x', '64x', '128x', '256x', '512x+'];
 
 const safeName = (f) => {
   const n = path.basename(String(f));
@@ -19,10 +21,10 @@ const safeName = (f) => {
 };
 const plain = (f) => f.replace(/\.disabled$/i, '');
 
-async function readMeta(dir) {
-  try { return JSON.parse(await fsp.readFile(path.join(dir, META), 'utf8')); } catch { return {}; }
+async function readMeta(dir, name = META) {
+  try { return JSON.parse(await fsp.readFile(path.join(dir, name), 'utf8')); } catch { return {}; }
 }
-const writeMeta = (dir, meta) => fsp.writeFile(path.join(dir, META), JSON.stringify(meta, null, 2));
+const writeMeta = (dir, meta, name = META) => fsp.writeFile(path.join(dir, name), JSON.stringify(meta, null, 2));
 
 /** Windows не даёт менять файлы, которые держит запущенная игра. */
 async function locked(fn) {
@@ -60,14 +62,16 @@ async function remove(dir, file) {
   if (id) { delete meta[id]; await writeMeta(dir, meta); }
 }
 
+/** loader = null — ищем ресурспаки. */
 async function search({ query = '', offset = 0, sort = 'relevance', category = null }, mc, loader) {
-  const facets = [['project_type:mod'], [`versions:${mc}`], [`categories:${loader}`], ['client_side:required', 'client_side:optional']];
-  if (CATEGORIES.includes(category)) facets.push([`categories:${category}`]);
+  const known = loader ? CATEGORIES : PACK_CATEGORIES;
+  const facets = loader ? [['project_type:mod'], [`versions:${mc}`], [`categories:${loader}`], ['client_side:required', 'client_side:optional']] : [['project_type:resourcepack'], [`versions:${mc}`]];
+  if (known.includes(category)) facets.push([`categories:${category}`]);
   const q = new URLSearchParams({ query: String(query).slice(0, 100), limit: '24', offset: String(offset | 0), index: SORTS.includes(sort) ? sort : 'relevance', facets: JSON.stringify(facets) });
   const r = await api(`/search?${q}`);
   return {
     total: r.total_hits,
-    hits: r.hits.map((h) => ({ id: h.project_id, slug: h.slug, title: h.title, text: h.description, icon: h.icon_url || null, author: h.author, downloads: h.downloads, updated: h.date_modified, categories: h.display_categories.filter((c) => CATEGORIES.includes(c)) })),
+    hits: r.hits.map((h) => ({ id: h.project_id, slug: h.slug, title: h.title, text: h.description, icon: h.icon_url || null, author: h.author, downloads: h.downloads, updated: h.date_modified, categories: h.display_categories.filter((c) => known.includes(c)) })),
   };
 }
 
@@ -111,4 +115,4 @@ async function install(dir, id, mc, loader) {
   return done;
 }
 
-module.exports = { list, add, toggle, remove, search, details, install, CATEGORIES };
+module.exports = { list, add, toggle, remove, search, details, install, CATEGORIES, PACK_CATEGORIES, api, checkId, readMeta, writeMeta, locked };

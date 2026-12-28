@@ -2,9 +2,9 @@
 // Фон главного меню и логотип Minecraft: берём у Mojang, в лаунчер они не вшиты.
 const fsp = require('fs').promises;
 const path = require('path');
-const zlib = require('zlib');
 const { request, downloadAll, download, isValid } = require('./net');
 const V = require('./versions');
+const { readEntry } = require('./zip');
 
 const DEFAULT = '1.21.11';
 const PANORAMA = 'minecraft/textures/gui/title/background/panorama_';
@@ -33,24 +33,9 @@ async function remoteEntry(url, size, name) {
     if (res.status !== 206) throw new Error('Сервер не отдаёт файл по частям.');
     return Buffer.from(await res.arrayBuffer());
   };
-  const tail = await range(Math.max(0, size - 65557), size - 1);
-  const end = tail.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]));
-  const dirSize = tail.readUInt32LE(end + 12);
-  const dirAt = tail.readUInt32LE(end + 16);
-  const dir = await range(dirAt, dirAt + dirSize - 1);
-  for (let p = 0; p < dir.length;) {
-    const n = dir.readUInt16LE(p + 28);
-    if (dir.toString('utf8', p + 46, p + 46 + n) === name) {
-      const at = dir.readUInt32LE(p + 42);
-      const packed = dir.readUInt32LE(p + 20);
-      const head = await range(at, at + 29);
-      const from = at + 30 + head.readUInt16LE(26) + head.readUInt16LE(28);
-      const data = await range(from, from + packed - 1);
-      return dir.readUInt16LE(p + 10) === 8 ? zlib.inflateRawSync(data) : data;
-    }
-    p += 46 + n + dir.readUInt16LE(p + 30) + dir.readUInt16LE(p + 32);
-  }
-  throw new Error(`Файл не найден: ${name}`);
+  const data = await readEntry(range, size, name);
+  if (!data) throw new Error(`Файл не найден: ${name}`);
+  return data;
 }
 
 async function logo(root) {

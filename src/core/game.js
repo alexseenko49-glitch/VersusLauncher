@@ -10,6 +10,7 @@ const V = require('./versions');
 const { planJava } = require('./java');
 const L = require('./loaders');
 const cosmetics = require('./cosmetics');
+const { syncPacks } = require('./packs');
 
 const DEFAULT_JVM = '-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M';
 
@@ -197,6 +198,7 @@ async function prepare(o) {
   const nativesDir = path.join(root, 'natives', mc);
   await extractNatives(root, v, nativesDir);
   await applyWindowMode(o.gameDir, o.fullscreen);
+  await syncPacks(o.gameDir, V.versionJar(root, mc), mc);
   const legacyDir = await legacyAssets(root, v, o.gameDir);
   return { java, id, args: buildArgs(root, v, { ...o, nativesDir, legacyDir }), cwd: o.gameDir };
 }

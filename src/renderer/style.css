@@ -30,7 +30,7 @@ nav button{position:absolute;left:0;width:227px;height:62px;padding:2px 0 0 85px
 nav button svg{position:absolute;left:31px;top:15px;width:32px;height:32px;transition:transform .35s var(--ease)}
 nav button:hover{color:#d6cdf3}nav button:hover svg{transform:scale(1.1)}
 nav button.on{color:#fff}
-nav button:nth-of-type(1){top:193px}nav button:nth-of-type(2){top:259px}nav button:nth-of-type(3){top:323px}nav button:nth-of-type(4){top:387px}nav button:nth-of-type(5){top:451px}nav button:nth-of-type(6){top:515px}nav button:nth-of-type(7){top:579px}nav button:nth-of-type(8){top:643px}nav button:nth-of-type(9){top:707px}
+nav button:nth-of-type(1){top:193px}nav button:nth-of-type(2){top:252px}nav button:nth-of-type(3){top:311px}nav button:nth-of-type(4){top:370px}nav button:nth-of-type(5){top:429px}nav button:nth-of-type(6){top:488px}nav button:nth-of-type(7){top:547px}nav button:nth-of-type(8){top:606px}nav button:nth-of-type(9){top:665px}nav button:nth-of-type(10){top:724px}
 .nav-pill{position:absolute;left:0;top:191px;width:227px;height:67px;border-radius:0 9px 9px 0;border:1px solid #50309a;border-left:0;background:linear-gradient(90deg,#4f2b9f,#41257e 50%,#33235d);transition:transform .45s var(--ease),opacity .3s}
 .nav-pill:before{content:"";position:absolute;left:0;top:-1px;bottom:-1px;width:6px;background:#9a61fb}
 .ver{position:absolute;left:17px;bottom:31px;width:210px;height:77px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:#a779f5;font-size:16px;line-height:23px;padding:2px 0 0 64px;transition:border-color .2s,background .2s}
@@ -242,15 +242,15 @@ body.shot *{pointer-events:none}
 .versions .list::-webkit-scrollbar{width:6px}.versions .list .ck{right:9px!important}
 
 /* каталог модов */
-#mods{display:flex;flex-direction:column;padding:28px 40px 0}
-#mods .top{display:flex;align-items:center;gap:16px;margin-bottom:16px}#mods h2{font:500 32px/40px Roboto;margin-right:auto}
-#mods .target{color:#c9b6ff;background:#2a2145;border:1px solid #54458a;border-radius:20px;padding:5px 16px;font-size:16px}
-#mods .tabs{margin:0}
-#mods .search{display:flex;gap:12px;margin-bottom:14px}#mods .search input{flex:1}
+.catalog{display:flex;flex-direction:column;padding:28px 40px 0}
+.catalog .top{display:flex;align-items:center;gap:16px;margin-bottom:16px}.catalog h2{font:500 32px/40px Roboto;margin-right:auto}
+.catalog .target{color:#c9b6ff;background:#2a2145;border:1px solid #54458a;border-radius:20px;padding:5px 16px;font-size:16px}
+.catalog .tabs{margin:0}
+.catalog .search{display:flex;gap:12px;margin-bottom:14px}.catalog .search input{flex:1}
 select{height:46px;padding:0 38px 0 14px;border-radius:9px;border:1.500px solid #37324c;background:#1d1a2b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath fill='none' stroke='%23c4bbdf' stroke-width='2' d='m2 2 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center/13px;color:#e6dffa;font:inherit;font-size:17px;appearance:none;cursor:pointer}select:hover{border-color:#54458a}
-#mods .cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-#mods .cats button{padding:5px 14px;border-radius:18px;background:#211e2f;border:1px solid #2f2b42;color:#b9b0d6;font-size:15.500px;transition:.2s}#mods .cats button:hover{border-color:#6d50b5;color:#fff}#mods .cats button.on{background:var(--sel);border-color:#7b48dc;color:#fff}
-#mods .results{flex:1;min-height:0;overflow-y:auto;padding:3px 10px 30px 3px}
+.catalog .cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.catalog .cats button{padding:5px 14px;border-radius:18px;background:#211e2f;border:1px solid #2f2b42;color:#b9b0d6;font-size:15.500px;transition:.2s}.catalog .cats button:hover{border-color:#6d50b5;color:#fff}.catalog .cats button.on{background:var(--sel);border-color:#7b48dc;color:#fff}
+.catalog .results{flex:1;min-height:0;overflow-y:auto;padding:3px 10px 30px 3px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(390px,1fr));gap:14px}
 .mcard{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto 1fr auto;gap:2px 16px;height:178px;padding:16px;border-radius:12px;border:1px solid #292637;background:var(--panel2);cursor:pointer;transition:border-color .2s,transform .3s var(--ease);animation:rise .4s var(--ease) both}
 .mcard:hover{border-color:#6d50b5;transform:translateY(-2px)}.mcard.has{border-color:#2f6b50}
@@ -260,9 +260,9 @@ select{height:46px;padding:0 38px 0 14px;border-radius:9px;border:1.500px solid 
 .mcard .bot{grid-column:1/3;display:flex;align-items:center;gap:12px;margin-top:10px}.mcard small{flex:1;color:#857da8;font-size:14.500px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btn.p.done,.btn.p.done[disabled]{background:#1f4636;border-color:#2f6b50;color:#a6e8c6;opacity:1}
 .btn.p.work{position:relative;overflow:hidden}.btn.p.work:after{content:"";position:absolute;left:-40%;bottom:0;width:40%;height:3px;background:#c9a6ff;animation:work 1.100s linear infinite}@keyframes work{to{left:100%}}
-#mods .btn.more{margin:18px auto 0;display:flex}
-#mods .mine .mod{max-width:1000px}#mods .drop{border:2px dashed #3b3358;border-radius:12px;color:var(--dim);padding:18px;text-align:center;max-width:1000px;margin-bottom:14px;transition:.2s}#mods .drop.over{border-color:var(--acc);color:#fff;background:#2a2145}
-#mods .notice{max-width:1000px}
+.catalog .btn.more{margin:18px auto 0;display:flex}
+.catalog .mine .mod{max-width:1000px}.catalog .drop{border:2px dashed #3b3358;border-radius:12px;color:var(--dim);padding:18px;text-align:center;max-width:1000px;margin-bottom:14px;transition:.2s}.catalog .drop.over{border-color:var(--acc);color:#fff;background:#2a2145}
+.catalog .notice{max-width:1000px}
 .gal{display:flex;gap:10px;overflow-x:auto;padding-bottom:10px;margin:12px 0}.gal img{height:300px;border-radius:9px;background:#252136}
 .facts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 
@@ -324,3 +324,5 @@ select{height:46px;padding:0 38px 0 14px;border-radius:9px;border:1.500px solid 
 #friends .body{flex:1;min-height:0;overflow-y:auto;padding:3px 10px 30px 3px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#6a6288;margin-right:8px}.dot.up{background:#f0c04a}.dot.off{background:#b0485e}.dot.on{background:#4fd98a;box-shadow:0 0 0 0 #4fd98a88;animation:pulse 1.800s infinite}@keyframes pulse{to{box-shadow:0 0 0 9px #4fd98a00}}
 .friend span{line-height:23px;overflow:hidden;text-overflow:ellipsis}
+
+.catalog .tip{color:var(--dim);font-size:15px;margin:0 0 10px}.catalog .mine .mod .btn{flex:none}

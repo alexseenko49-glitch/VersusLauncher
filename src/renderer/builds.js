@@ -142,7 +142,7 @@
     const drawInfo = () => { const what = b.loader ? `${loaderName(b.loader)} · модов: ${counts[b.id] ?? 0}` : 'Без модов'; info.textContent = `Minecraft ${b.version} · ${t(what)}${played(cfg.playtime[b.id]) ? ` · ${t(`в игре ${played(cfg.playtime[b.id])}`)}` : ''}`; };
     drawInfo();
     ui.cap.replaceChildren(...[el('h2', {}, document.createTextNode(b.name)), b.caption && el('p', {}, document.createTextNode(b.caption)), info].filter(Boolean));
-    ui.tools.replaceChildren(btn('Моды', () => window.openMods(b.id)), btn('Изменить', () => edit(b)), btn('Папка', guard(() => call('folder', { kind: 'game', build: b.id }))), btn('Поделиться', guard(() => share(b))), btn('Удалить', () => remove(b), 'bad'));
+    ui.tools.replaceChildren(btn('Моды', () => window.openMods(b.id)), btn('Ресурспаки', () => window.openPacks(b.id)), btn('Изменить', () => edit(b)), btn('Папка', guard(() => call('folder', { kind: 'game', build: b.id }))), btn('Поделиться', guard(() => share(b))), btn('Удалить', () => remove(b), 'bad'));
     if (!SHOT) call('mods.list', { build: b.id }).then((l) => { counts[b.id] = l.filter((m) => m.enabled).length; drawInfo(); }, () => {});
     showPhase();
   }

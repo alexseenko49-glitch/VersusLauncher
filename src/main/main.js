@@ -17,6 +17,7 @@ const { Library } = require('./library');
 const { Friends } = require('./friends');
 const { parseAddress } = require('../core/server');
 const mods = require('./mods');
+const packs = require('./packs');
 const cosmetics = require('../core/cosmetics');
 const i18n = require('../shared/i18n');
 
@@ -235,6 +236,10 @@ function openOptiFine() {
 }
 
 // ---------- команды интерфейса ----------
+/** Запущенная игра перезаписывает options.txt при выходе, поэтому список паков меняем только без неё. */
+const inGame = (x) => !!proc && runningDir === x.dir;
+const closed = (x) => { if (inGame(x)) throw new Error('Сначала закрой игру или поменяй ресурспаки в её настройках.'); };
+
 let newsCache;
 let newsTime = 0;
 const newsImage = (i) => (i?.url ? new URL(i.url, NEWS).href : null);
@@ -256,6 +261,7 @@ async function news(force) {
 const folders = {
   game: (x) => x.dir,
   mods: (x) => x.modsDir,
+  packs: (x) => packs.folder(x.dir),
   root: () => ROOT,
   logs: () => path.join(ROOT, 'logs'),
 };
@@ -307,6 +313,19 @@ const commands = {
   'mods.search': (q) => { const x = target(q?.build); return mods.search(q || {}, x.version, x.loader || q?.loader || 'fabric'); },
   'mods.details': (id) => mods.details(id),
   'mods.install': ({ build, id }) => { const x = target(build); return mods.install(x.modsDir, id, x.version, x.loader || 'fabric'); },
+  'packs.list': (a) => packs.list(target(a?.build).dir),
+  'packs.search': (q) => mods.search(q || {}, target(q?.build).version, null),
+  'packs.install': ({ build, id }) => { const x = target(build); return packs.install(x.dir, id, x.version, !inGame(x)); },
+  'packs.toggle': ({ build, file }) => { const x = target(build); closed(x); return packs.toggle(x.dir, file, x.version); },
+  'packs.up': ({ build, file }) => { const x = target(build); closed(x); return packs.up(x.dir, file); },
+  'packs.remove': ({ build, file }) => { const x = target(build); return packs.remove(x.dir, file, (p) => shell.trashItem(p), !inGame(x)); },
+  'packs.add': ({ build, paths }) => { const x = target(build); return packs.add(x.dir, paths, x.version, !inGame(x)); },
+  'packs.pick': async (a) => {
+    const x = target(a?.build);
+    const r = await dialog.showOpenDialog(win, { title: t('Выбери ресурспаки'), filters: [{ name: t('Ресурспаки'), extensions: ['zip'] }], properties: ['openFile', 'multiSelections'] });
+    if (!r.canceled) await packs.add(x.dir, r.filePaths, x.version, !inGame(x));
+    return r.canceled ? 0 : r.filePaths.length;
+  },
   'builds.save': async (p) => ({ build: await builds.save(p || {}), config: config.data }),
   'builds.migrate': ({ id, from }) => builds.migrate(id, from),
   'builds.remove': async (id) => {

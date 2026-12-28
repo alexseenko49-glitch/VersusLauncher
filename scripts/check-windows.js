@@ -61,6 +61,16 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
     must(/Fabric API/.test(list) && /Mod Menu/.test(list), list);
     return list;
   });
+  await step('ресурспаки', async () => {
+    await p.click('[data-page=packs]'); await p.waitForSelector('#packs .mcard'); await wait(1500);
+    await p.screenshot({ path: path.join(out, '9-packs.png') });
+    await p.fill('#packs input', 'Fresh Animations');
+    await p.click('#packs .mcard:has(b:text-is("Fresh Animations")) .btn');
+    await p.waitForSelector('#packs .mcard:has(b:text-is("Fresh Animations")) .btn.done', { timeout: 60000 });
+    const line = /^resourcePacks:.*$/m.exec(fs.readFileSync(path.join(root, 'instances', (await config()).profileId, 'options.txt'), 'utf8'))[0];
+    must(/file\/.*\.zip/.test(line), line);
+    return line;
+  });
   await step('сборка: создание и мод', async () => {
     const img = path.join(os.tmpdir(), 'versus-bg.png');
     fs.copyFileSync(path.join(__dirname, '../src/renderer/assets/icon.png'), img);
@@ -138,6 +148,7 @@ const desktop = (name) => execFileSync('powershell', ['-NoProfile', '-Command', 
     must(await p.$('.play.run'), `игра закрылась: ${(await p.innerText('#modal')).slice(0, 300)}`);
     must(/Setting user/.test(s), 'игра не дошла до старта');
     must(s.includes('versus_cosmetics'), 'мод косметики не загрузился');
+    must(/Reloading ResourceManager:.*\.zip/.test(s), 'ресурспак не включился');
     return /atlas/.test(s) ? 'графика загружена, мод косметики на месте' : 'процесс работает';
   });
   await step('закрытие игры из лаунчера', async () => {

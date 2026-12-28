@@ -69,8 +69,8 @@ function face(node, p) {
 }
 
 // ---------- страницы ----------
-const NAV = ['home', 'profiles', 'builds', 'mods', 'cosmetics', 'gallery', 'friends', 'settings', 'about'];
-const pages = { home() {}, profiles: renderProfiles, cosmetics: () => window.renderCosmetics(), mods: () => window.renderMods(), builds: () => window.renderBuilds(), gallery: () => window.renderGallery(), friends: () => window.renderFriends(), settings: renderSettings, about: renderAbout, news: renderNews };
+const NAV = ['home', 'profiles', 'builds', 'mods', 'packs', 'cosmetics', 'gallery', 'friends', 'settings', 'about'];
+const pages = { home() {}, profiles: renderProfiles, cosmetics: () => window.renderCosmetics(), mods: () => window.renderMods(), packs: () => window.renderPacks(), builds: () => window.renderBuilds(), gallery: () => window.renderGallery(), friends: () => window.renderFriends(), settings: renderSettings, about: renderAbout, news: renderNews };
 let page = 'home';
 function go(name) {
   page = name;
@@ -81,7 +81,7 @@ function go(name) {
   $$('#nav button').forEach((b, n) => b.classList.toggle('on', n === i));
   const pill = $('.nav-pill');
   pill.style.opacity = i < 0 ? 0 : 1;
-  if (i >= 0) pill.style.transform = `translateY(${[0, 65, 129, 193, 257, 321, 385, 449, 513][i]}px)`;
+  if (i >= 0) pill.style.transform = `translateY(${i * 59}px)`;
 }
 
 // ---------- выпадающие списки ----------
@@ -513,7 +513,7 @@ function applyLang() {
   shownLang = cfg.lang;
   document.documentElement.lang = cfg.lang;
   if (!originals.size) {
-    const skip = '#profiles,#gallery,#friends,#builds,#mods,#cosmetics,#settings,#about,#news,#modal,#tour,#tip,#toasts,.menu,.status,#newsBody,script';
+    const skip = '#profiles,#gallery,#friends,#builds,#mods,#packs,#cosmetics,#settings,#about,#news,#modal,#tour,#tip,#toasts,.menu,.status,#newsBody,script';
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) { const n = walk.currentNode; if (/[а-яё]/i.test(n.data) && !n.parentElement.closest(skip)) originals.set(n, n.data); }
   }
@@ -614,6 +614,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     if (SHOT === 'builds') { window.demoBuilds(); render(); go('builds'); await window.buildsReady(); }
     if (SHOT === 'mods') { Object.assign(cfg, { version: '1.21.11', loader: 'fabric', mods: true }); render(); go('mods'); await window.modsReady(); }
+    if (SHOT === 'packs') { cfg.version = '1.21.11'; render(); go('packs'); await window.packsReady(); }
     window.shotReady = true;
     return;
   }
